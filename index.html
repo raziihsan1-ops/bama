@@ -381,9 +381,11 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
   body[data-mode=focus]{height:100dvh;overflow:hidden;overscroll-behavior:none}
   .fx{height:100dvh;min-height:0;overflow:hidden}
   .fx-main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;grid-auto-rows:max-content;align-content:start}
-  .fx-main{grid-template-rows:minmax(100%,max-content)}
+  .fx-main{display:flex;flex-direction:column}
+  .fx-main>*{flex:none}
   .fx-main>.big{min-height:100%}
   .fx .lines,.fx .chat{flex-shrink:0}
+  .st-ctl{position:static}
   .fx-dock{position:static}
 }
 
