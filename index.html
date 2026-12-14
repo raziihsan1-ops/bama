@@ -421,6 +421,8 @@ body.bw .cover .talkr{background:#fff;color:#111;border-color:#fff;box-shadow:4p
 body.bw .segs i.n{background:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 6px)!important;border-color:#fff}
 body.bw .segs i.d{background:#fff!important}
 body.bw .cover .talkr svg *{stroke:#111}
+.sc-out{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.sc-row{border:3px solid var(--ink);background:#fff;padding:6px 10px;line-height:1.35}.sc-row .ok{color:#0a6b44}.sc-row .bad{color:#b01818}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -727,7 +729,7 @@ function playClip(b64,onend,rate,onTime){
   a.defaultPlaybackRate=rate;a.playbackRate=rate;a.preservesPitch=true;a.webkitPreservesPitch=true;
   VOICE.busy=true;
   const p=a.play();
-  if(p)p.catch(err=>{VOICE.busy=false;
+  if(p)p.catch(err=>{VOICE.busy=false;VOICE.lastErr="player: "+(err&&err.name||"")+" "+(err&&err.message||"");
     // the browser refused (sound was taken by another tab): make a fresh player and try once more
     VOICE.el=null;const b=player();b.src=VOICE.url;b.playbackRate=rate;b.onended=a.onended;VOICE.busy=true;
     b.play().catch(()=>{VOICE.busy=false;toast("Tap again to hear it");onend&&onend()})});
@@ -754,7 +756,7 @@ function speak(text,code,onend,mode,voice){
   const done=()=>{VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw};
   const tryGet=n=>getClip(text,lang,0,voice).catch(e=>n>0&&tok===VOICE.tok?new Promise(r=>setTimeout(r,1200)).then(()=>tryGet(n-1)):Promise.reject(e));
   tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate)})
-    .catch(()=>{done();if(tok!==VOICE.tok)return;toast("Gemini's voice is busy right now. Tap again in a moment.");onend&&onend()});
+    .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;toast("Gemini's voice is busy right now. Tap again in a moment.");onend&&onend()});
 }
 // fetch today's lesson audio in the background, one clip at a time
 function prefetchLesson(c,L,first){
@@ -927,6 +929,40 @@ function toast(html,action,label){
   document.body.appendChild(t);
   if(action)t.querySelector("button").onclick=()=>{t.remove();action()};
   clearTimeout(window._tt);window._tt=setTimeout(()=>t.remove(),6000);
+}
+
+/* ---------- Sound check (Settings): find out why a device stays silent ---------- */
+async function soundCheck(out){
+  const c=course(),lang=c?c.lang:"French",code=c?c.code:"fr-FR";
+  const row=(n,t,ok)=>{out.insertAdjacentHTML("beforeend",`<div class="sc-row"><b>${n}</b> <span class="${ok===true?"ok":ok===false?"bad":""}">${esc(t)}</span></div>`)};
+  out.innerHTML="";
+  row("Setup",`key ${S.settings.apiKey?"saved":"MISSING"} · voice ${S.settings.voice||"gemini"} · reader model ${S.settings.ttsModel||"none (tutor model reads)"} · tutor model ${S.settings.liveModel||"none"} · ${navigator.userAgent.match(/Android|iPhone|iPad|Mac OS X|Windows/)||""} ${matchMedia("(display-mode: standalone)").matches?"· installed app":"· browser tab"}`);
+  // 1 · the player the phrases use
+  try{
+    const pcm=new Int16Array(24000*0.7);for(let i=0;i<pcm.length;i++)pcm[i]=Math.sin(i*2*Math.PI*660/24000)*9000*Math.min(1,(pcm.length-i)/3000);
+    const a=player();a.src=URL.createObjectURL(pcmToWav(new Uint8Array(pcm.buffer)));a.playbackRate=1;a.volume=1;a.muted=false;
+    await a.play();row("1 · Beep (phrase player)","playing now: did you hear a high beep?",true);
+    await new Promise(r=>setTimeout(r,900));
+  }catch(e){row("1 · Beep (phrase player)","blocked: "+e.name+" "+e.message,false)}
+  // 2 · the sound system the tutor uses
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();await ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=330;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start();
+    await new Promise(r=>setTimeout(r,700));o.stop();
+    row("2 · Beep (tutor sound)",`state ${ac.state} · ${ac.sampleRate} Hz: did you hear a low beep?`,ac.state==="running");ac.close();
+  }catch(e){row("2 · Beep (tutor sound)","failed: "+e.name+" "+e.message,false)}
+  // 3 · Gemini's voice
+  if(!S.settings.apiKey)row("3 · Gemini voice","no key saved on this device: paste your key above and save",false);
+  else{
+    row("3 · Gemini voice","fetching \"Bonjour\"…");
+    try{const t0=performance.now();const b=await getClip("Bonjour, ça va ?",lang,0);
+      row("3 · Gemini voice",`got it in ${Math.round(performance.now()-t0)} ms (${Math.round(b.length*3/4/48000*10)/10} s of sound), playing now`,true);
+      await new Promise(r=>{playClip(b,r,1);setTimeout(r,4000)});
+    }catch(e){row("3 · Gemini voice","failed: "+(e&&e.message||e),false)}
+  }
+  // 4 · the device's own voice
+  try{const vs=speechSynthesis.getVoices();row("4 · Device voices",`${vs.length} voices on this device`,vs.length>0)}catch(e){row("4 · Device voices","not available",false)}
+  if(VOICE.lastErr)row("Last problem",VOICE.lastErr,false);
 }
 
 /* ---------- shell ---------- */
@@ -1107,6 +1143,9 @@ function settings(first){
     <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||"gemini-flash-latest")}</option></select>
     <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||"")}</option></select>
     <p class="small mute" style="margin-top:6px">Tutor won't connect? Pick another voice model here: free access varies by model.</p>
+    <h2 style="font-size:24px;margin-top:22px">Sound check</h2>
+    <p class="small" style="margin:4px 0 8px">Can't hear anything? Tap this and listen: it plays 3 test sounds and shows what your device allows.</p>
+    <button class="bt y" id="s-snd">TEST SOUND</button><div id="s-sndout" class="sc-out" role="status" aria-live="polite"></div>
     <h2 style="font-size:24px;margin-top:22px">Pronunciation</h2>
     <div class="diff" role="radiogroup" aria-label="Pronunciation voice" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
       <button role="radio" data-vo="gemini" aria-checked="${st.voice!=="device"}"><span class="cap">GEMINI VOICE</span>Natural native pronunciation in every language. Each phrase loads once, then plays instantly.</button>
@@ -1150,6 +1189,7 @@ function settings(first){
   };
   if(st.apiKey&&!first)$("#s-load").click();
   if(!first){
+    $("#s-snd").onclick=()=>soundCheck($("#s-sndout"));
     $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`bama-backup-${today()}.json`;a.click()};
     $("#s-imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());S.courses=d.courses||{};S.current=d.current;if(d.cp)S.cp=d.cp;save();home()}catch(err){$("#s-confirm").textContent="That file isn't a valid backup."}};
     $$("[data-rs]").forEach(b=>b.onclick=()=>{
