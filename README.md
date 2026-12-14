@@ -1,4 +1,4 @@
-# Speak Daily
+# Bama
 
 A personal language tutor in your browser, powered by your own free Gemini API key.
 

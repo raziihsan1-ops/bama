@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#d62828">
-<title>Speak Daily, your language tutor</title>
+<title>Bama · your language tutor</title>
+<meta name="description" content="Bama: a comic-style language tutor powered by Gemini. Learn to speak a new language, every day.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bama">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Dela+Gothic+One&family=Black+Han+Sans&family=ZCOOL+KuaiLe&family=Baloo+2:wght@700&family=Lalezar&family=Russo+One&family=Baloo+Chettan+2:wght@700&family=Baloo+Thambi+2:wght@700&family=Baloo+Tammudu+2:wght@700&family=Baloo+Tamma+2:wght@700&family=Baloo+Da+2:wght@700&family=Baloo+Bhai+2:wght@700&family=Baloo+Paaji+2:wght@700&display=swap">
 <style>
@@ -419,7 +427,7 @@ body[data-mode=focus] .top{display:none}
 </head>
 <body data-mode="page">
 <header class="top">
-  <button class="logo" id="logo" aria-label="Speak Daily, home"><span class="cap">SPEAK DAILY!</span><span class="iss" id="iss">ISSUE #1</span></button>
+  <button class="logo" id="logo" aria-label="Bama, home"><span class="cap">BAMA!</span><span class="iss" id="iss">ISSUE #1</span></button>
   <nav class="nav" aria-label="Main">
     <button class="bt" data-go="home">HOME</button><button class="bt" data-go="bank">PHRASES</button><button class="bt" data-go="test">TEST YOURSELF</button><button class="bt" data-go="settings">SETTINGS</button>
   </nav>
@@ -930,11 +938,11 @@ function shell(active){
   window.scrollTo(0,0);
 }
 function focusMode(){document.body.dataset.mode="focus";window.scrollTo(0,0)}
-const GO={home:()=>home(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),mkmap:()=>smartStart(course())};
+const GO={home:()=>home(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),install:()=>installApp(),mkmap:()=>smartStart(course())};
 function openMenu(){
   const c=course(),names=Object.keys(S.courses);
   const m=document.createElement("div");m.className="menu";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Menu");
-  m.innerHTML=`<header><span class="cap" style="font-size:24px;color:var(--red)">SPEAK DAILY!</span><button class="ic" id="mx" aria-label="Close menu" style="background:#111">${ICN.x(18,"#ffd400")}</button></header>
+  m.innerHTML=`<header><span class="cap" style="font-size:24px;color:var(--red)">BAMA!</span><button class="ic" id="mx" aria-label="Close menu" style="background:#111">${ICN.x(18,"#ffd400")}</button></header>
   <div style="flex:1;overflow:auto;padding-bottom:16px">
   ${c?`<div style="margin:14px 16px 0;display:flex;align-items:center;gap:10px;border:3px solid #111;background:#fff;padding:6px 12px">${flame(24)}<span class="cap" style="font-size:20px">${liveStreak(c)}-DAY STREAK</span><span class="small" style="margin-left:auto">${esc(langInfo(c.lang).nat)} · ${levelOf(c)}</span></div>`:""}
   <nav aria-label="Menu">
@@ -945,6 +953,7 @@ function openMenu(){
     <button class="mi" data-m="videos"><span>Videos to watch</span><span class="d">${c?levelOf(c)+" picks":""}</span></button>
     ${c&&c.map?`<button class="mi" data-m="map"><span>Progress · course map</span><span class="d">chapter ${c.map.ch+1} · lesson ${Math.min(c.map.ls+1,7)}</span></button>`:c?`<button class="mi" data-m="mkmap"><span>Make my course map</span><span class="d">new</span></button>`:""}
     <button class="mi" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
+    ${window.__install?`<button class="mi" data-m="install" style="background:#ffd400"><span>Install the app</span><span class="d">on this device</span></button>`:""}
     <button class="mi" data-m="settings"><span>Settings</span></button>
   </nav>
   <div style="padding:0 16px"><h2 style="font-size:20px;margin-bottom:6px">Your languages</h2>
@@ -1141,7 +1150,7 @@ function settings(first){
   };
   if(st.apiKey&&!first)$("#s-load").click();
   if(!first){
-    $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`speak-daily-backup-${today()}.json`;a.click()};
+    $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`bama-backup-${today()}.json`;a.click()};
     $("#s-imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());S.courses=d.courses||{};S.current=d.current;if(d.cp)S.cp=d.cp;save();home()}catch(err){$("#s-confirm").textContent="That file isn't a valid backup."}};
     $$("[data-rs]").forEach(b=>b.onclick=()=>{
       const n=b.dataset.rs;
@@ -2289,6 +2298,11 @@ $("#logo").onclick=home;$("#menu-b").onclick=openMenu;
 // pick a pronunciation model for people who set up before it existed
 if(S.settings.apiKey&&S.settings.ttsModel===undefined)listModels().then(ms=>{S.settings.ttsModel=ttsModels(ms)[0]||"";save()}).catch(()=>{});
 applyBW();
+// a real installable app: offline helper + the browser's install button
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__install=e});
+window.addEventListener("appinstalled",()=>{window.__install=null;toast("Bama is installed. Open it from your home screen.")});
+function installApp(){const e=window.__install;if(!e)return toast("Use your browser menu: Install app / Add to Home Screen");e.prompt();e.userChoice.finally(()=>{window.__install=null})}
 home();
 
 
