@@ -507,14 +507,19 @@ details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;a
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.sheet-card{animation:none}}
 @media (min-width:901px){.sheet{justify-content:center;align-items:center}.sheet-card{width:min(560px,92vw);border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}}
-/* phone: day complete fits one screen, CONTINUE always at the bottom */
+/* phone: day complete = exactly one screen, nothing overlaps, buttons at the bottom */
 @media (max-width:900px){
-  .splash{min-height:0;padding:8px 8px 0;gap:8px}
-  .splash .pnl.slam{min-height:calc(100dvh - 330px)!important}
-  .splash>div{gap:8px!important}
-  .splash .pnl[style*="#d62828"]{min-height:150px!important}
-  .dc-go{position:sticky;bottom:0;z-index:20;background:var(--paper);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;gap:8px!important;border-top:4px solid var(--ink);flex-wrap:nowrap!important}
-  .dc-go .dk{min-height:54px!important;font-size:15px}.dc-go #go-home{font-size:22px!important}
+  .dc-page{height:100dvh;min-height:0;display:flex;flex-direction:column}
+  .dc-page .splash{flex:1;min-height:0;display:flex!important;flex-direction:column;padding:6px 6px 0;gap:6px}
+  .dc-page .pnl.slam{flex:1;min-height:250px!important;border-width:4px}
+  .dc-page .splash>div{flex:none;gap:6px!important}
+  .dc-page .dc-streak{height:104px;min-height:0!important;border-width:4px}
+  .dc-page .dc-week{border-width:4px}
+  .dc-page .dc-wk-l{position:static!important;align-self:flex-start;font-size:15px!important;border-width:3px!important;padding:2px 8px;margin:0 0 2px}
+  .dc-page .dc-tag .tag{font-size:13px;padding:0 6px}
+  .dc-page .capbox{font-size:15px!important;padding:4px 10px}
+  .dc-go{flex:none;position:static;background:#111;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px))!important;gap:6px!important;flex-wrap:nowrap!important;border:0}
+  .dc-go .dk{min-height:54px!important;font-size:14px;padding:0 8px}.dc-go #go-home{font-size:22px!important}
 }
 @media (max-width:900px){body[data-page=setup] .set-back{display:none}}
 
@@ -579,6 +584,13 @@ details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;a
   .coll-grid .card .cap{font-size:14px!important;word-break:break-word}.coll-grid .card .small{font-size:10.5px;line-height:1.2}
   .sheet-b #cdet{border:0;box-shadow:none;padding:0;margin:0!important;background:transparent}.sheet-b #cdet h2{font-size:28px!important}
 }
+@media (max-width:900px) and (max-height:700px){.dc-page .dc-sfx{display:none}}
+
+/* install progress line */
+.inst{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;background:#fff;color:#111;border:4px solid #111;box-shadow:5px 5px 0 #111;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.35}
+.inst .cap{font-size:20px}.inst.slow{background:#ffd400}.inst.ok{background:#0a7d4f;color:#fff}
+.inst .xb{align-self:flex-end;margin-top:4px}
+@media (min-width:901px){.inst{left:auto;right:24px;bottom:24px;width:420px}}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -923,14 +935,14 @@ function speak(text,code,onend,mode,voice){
   let tick=null;
   if(!hasClip(text,lang,voice)){document.body.dataset.vw="1";
     const show=()=>{if(tok!==VOICE.tok){clearInterval(tick);return}const s=Math.round((Date.now()-t0)/1000),w=Math.ceil((VOICE.ttsWait-Date.now())/1000);
-      vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Gemini is recording this${s>=2?` · ${s} s`:""}…`)};
+      vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Bama is recording this${s>=2?` · ${s} s`:""}…`)};
     show();tick=setInterval(show,500)}
   VOICE.tapBusy++;
   const done=()=>{clearInterval(tick);VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw;if(tok===VOICE.tok)vstat("")};
   const tryGet=n=>getClip(text,lang,0,voice).catch(e=>n>0&&tok===VOICE.tok?new Promise(r=>setTimeout(r,1200)).then(()=>tryGet(n-1)):Promise.reject(e));
   tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate)})
     .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;
-      vstat("Couldn't get Gemini's voice just now. Tap again in a moment.","bad");setTimeout(()=>{if(tok===VOICE.tok)vstat("")},5000);onend&&onend()});
+      vstat("Couldn't get Bama's voice just now. Tap again in a moment.","bad");setTimeout(()=>{if(tok===VOICE.tok)vstat("")},5000);onend&&onend()});
 }
 // fetch today's lesson audio in the background, one clip at a time
 function prefetchLesson(c,L,first){
@@ -1149,7 +1161,7 @@ setInterval(()=>{
   const all=p.jobs.length,ok=p.jobs.filter(j=>hasClip(j.t,p.lang,j.v)).length;
   if(ok>=all){if(el&&!el.dataset.done){el.dataset.done=1;el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>READY ✓`;setTimeout(()=>{el.remove();VOICE.prep=null},2500)}return}
   if(!el){el=document.createElement("span");el.id="vready";el.className="vready";top.insertBefore(el,top.querySelector(".xb"))}
-  el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>${ok}/${all}`;el.title="Today's audio being prepared by Gemini";
+  el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>${ok}/${all}`;el.title="Today's audio being prepared by Bama";
 },800);
 
 /* a card that slides up from the bottom (phone): mission, how-to, story quiz */
@@ -1257,8 +1269,8 @@ function home(){
       <div class="go"><button class="bt r big" id="start">${label}</button><button class="talkr" id="free" aria-label="Free talk with your tutor">${ICN.mic(26)}TALK</button></div>
     </section>
   </div>
-  ${mp?"":`<section class="pn pad mk-map"><div><div class="cap" style="font-size:18px;color:#d62828">NEW · GEMINI CAN PLAN YOUR COURSE</div><h2 style="font-size:28px;margin:2px 0">Get your own course map</h2>
-    <p class="small" style="margin:0">Tell Gemini a bit about you, take a short level test (or skip it), and it plans your route from where you are now. Your progress and phrases stay.</p></div>
+  ${mp?"":`<section class="pn pad mk-map"><div><div class="cap" style="font-size:18px;color:#d62828">NEW · BAMA CAN PLAN YOUR COURSE</div><h2 style="font-size:28px;margin:2px 0">Get your own course map</h2>
+    <p class="small" style="margin:0">Tell Bama a bit about you, take a short level test (or skip it), and it plans your route from where you are now. Your progress and phrases stay.</p></div>
     <button class="bt r" id="h-mk">MAKE MY COURSE MAP →</button></section>`}
   <div class="sec-h"><h2>${mp?"Your chapters and languages":"Back issues and languages"}</h2><span class="small">${mp?`<button class="lnk" id="h-map2">See the whole course map</button>`:`${units} units in your ${esc(c.lang)} course`}</span></div>
   <div class="issues">${mp?issMap:iss}<div style="width:4px;background:#111;flex:none"></div>
@@ -1309,8 +1321,8 @@ function newCourse(){
   <div class="tiles" style="margin-top:22px" role="radiogroup" aria-label="Language">${LANGS.map(l=>`<button class="tile lc ${l.n===pick?"sel":""}" role="radio" aria-checked="${l.n===pick}" data-l="${esc(l.n)}" style="background:${l.col}" ${S.courses[l.n]?"disabled":""}><span class="nat" style="${natFont(l.n)}">${esc(l.nat)}</span><span class="small">${esc(l.n)}${S.courses[l.n]?" · started":""} · ${COURSE_DAYS[l.g]} lesson days</span></button>`).join("")}
     <button class="tile add" role="radio" aria-checked="false" data-l="__other"><span class="nat cap">+ OTHER</span><span class="small">Any language</span></button></div>
   <div id="other" hidden class="pn pad" style="margin-top:18px"><label class="l" for="o-n">Language name</label><input id="o-n" placeholder="e.g. Swahili"><label class="l" for="o-c">Speech code</label><input id="o-c" placeholder="e.g. sw-KE"></div>
-  <section class="pn pad nc-next" style="margin-top:22px"><h2 style="font-size:28px">Next: Gemini gets to know you</h2>
-    <p class="lap-only" style="font-size:17px;margin:6px 0 10px">A 1-minute "about you", a short level test with your tutor, then Gemini writes your own course map.</p>
+  <section class="pn pad nc-next" style="margin-top:22px"><h2 style="font-size:28px">Next: Bama gets to know you</h2>
+    <p class="lap-only" style="font-size:17px;margin:6px 0 10px">A 1-minute "about you", a short level test with your tutor, then Bama writes your own course map.</p>
     <label class="l" for="nc-exp">Explain things to me in</label><input id="nc-exp" value="English">
     <p class="err" id="nc-err" style="margin-top:10px"></p>
     <div class="pin-b"><button class="bt r big" id="nc-go" style="margin-top:10px">GET STARTED →</button></div></section></div>`;
@@ -1853,35 +1865,35 @@ function dayComplete(c,s){
   const reprint=aw.type==="reprint",gold=aw.type==="gold";
   const len=cp[0].length,fs=phone()?(len>22?34:len>14?44:54):(len>30?64:len>20?84:len>12?104:132);
   const tag=reprint?`<span class="tag r">REPRINT</span> No new one today · ${collectedCount()} of ${CATCH_TOTAL} collected`:gold?`<span class="tag k">GOLD!</span> Gold edition for ${st} days in a row`:`<span class="tag k">NEW!</span> Catchphrase ${collectedCount()} of ${CATCH_TOTAL} unlocked`;
-  app.innerHTML=`<div class="page">
+  app.innerHTML=`<div class="page dc-page">
   <div class="splash">
     <section class="pnl slam" style="min-height:${phone()?520:640}px" aria-label="Day complete">
       <div class="rays spin"></div><div class="ht"></div>
       <div class="capbox" style="left:-5px;top:-5px;font-size:${phone()?18:28}px;border-width:0 5px 5px 0">${reprint&&st===1?"MEANWHILE, BACK IN ACTION…":`MEANWHILE, ON DAY ${st}…`}</div>
-      <div style="position:absolute;left:${phone()?"4%":"8%"};top:${phone()?"52%":"44%"}"><div style="position:relative;width:${phone()?170:330}px;height:${phone()?170:330}px;display:grid;place-items:center"><div style="position:absolute;inset:0">${burst(phone()?170:330,"#1f3cff")}</div><span class="fl" style="position:relative">${flame(phone()?76:170)}</span></div></div>
-      <div style="position:absolute;left:${phone()?"46%":"40%"};top:${phone()?"60%":"72%"};transform:rotate(-10deg)">${sfxWord("FWOOSH!",phone()?40:84)}</div>
-      <div class="boom" style="position:absolute;left:${phone()?"3%":"33%"};right:${phone()?"3%":"3%"};top:${phone()?"9%":"11%"};height:${phone()?"40%":"56%"};transform-origin:20% 90%">
+      <div class="dc-flame" style="position:absolute;left:${phone()?"3%":"8%"};${phone()?"bottom:4%":"top:44%"}"><div style="position:relative;width:${phone()?120:330}px;height:${phone()?120:330}px;display:grid;place-items:center"><div style="position:absolute;inset:0">${burst(phone()?120:330,"#1f3cff")}</div><span class="fl" style="position:relative">${flame(phone()?54:170)}</span></div></div>
+      <div class="dc-sfx" style="position:absolute;left:${phone()?"38%":"40%"};${phone()?"bottom:9%":"top:72%"};transform:rotate(-10deg)">${sfxWord("FWOOSH!",phone()?34:84)}</div>
+      <div class="boom" style="position:absolute;left:${phone()?"2%":"33%"};right:${phone()?"2%":"3%"};top:${phone()?"44px":"11%"};${phone()?"bottom:150px":"height:56%"};transform-origin:20% 90%">
         ${jag(640,400,28,[-10,420,150,330])}
         <div class="shake" style="position:absolute;inset:12% 10%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
           <h1 class="shout" style="font-size:${fs}px;transform:rotate(-4deg)">${esc(cp[0])}</h1>
           <div class="cap" style="font-size:${phone()?14:22}px;color:#111">— ${esc(cp[1].toUpperCase())}</div>
         </div>
       </div>
-      ${reprint?`<div class="stamp" style="right:${phone()?"4%":"8%"};top:${phone()?"6%":"5%"};font-size:${phone()?24:40}px">REPRINT<div style="font-size:${phone()?11:16}px">FROM YOUR COLLECTION</div></div>`:gold?`<div class="stamp gold" style="right:8%;top:5%;font-size:${phone()?24:40}px;color:#111;border-color:#111;outline-color:#111">GOLD EDITION<div style="font-size:${phone()?11:16}px">${st} DAYS UNBROKEN</div></div>`:""}
+      ${reprint?`<div class="stamp" style="right:${phone()?"4%":"8%"};${phone()?"bottom:72px":"top:5%"};font-size:${phone()?20:40}px">REPRINT<div style="font-size:${phone()?10:16}px">FROM YOUR COLLECTION</div></div>`:gold?`<div class="stamp gold" style="right:${phone()?"4%":"8%"};${phone()?"bottom:72px":"top:5%"};font-size:${phone()?20:40}px;color:#111;border-color:#111;outline-color:#111">GOLD EDITION<div style="font-size:${phone()?10:16}px">${st} DAYS UNBROKEN</div></div>`:""}
       <div class="capbox rise" id="trb" hidden style="right:${phone()?"-5px":"24px"};bottom:${phone()?"-5px":"90px"};font-family:'Comic Neue',sans-serif;font-weight:700;letter-spacing:0;font-size:${phone()?14:20}px;max-width:${phone()?"75%":"480px"};${phone()?"border-width:4px 0 0 4px":"transform:rotate(2deg);box-shadow:5px 5px 0 #111"}"></div>
       ${phone()?"":`<div class="capbox" style="right:-5px;bottom:-5px;font-size:26px;border-width:5px 0 0 5px;background:#1f3cff;color:#fff">${reprint?"TOMORROW: STREAK 2 = NEW CATCHPHRASE!":"TO BE CONTINUED… TOMORROW!"}</div>`}
     </section>
     <div style="display:flex;flex-direction:column;gap:20px">
-      <section class="pnl" style="background:#d62828;min-height:${phone()?200:420}px"><div class="rays red"></div>
+      <section class="pnl dc-streak" style="background:#d62828;min-height:${phone()?104:420}px"><div class="rays red"></div>
         <div style="position:absolute;inset:0;display:flex;flex-direction:${phone()?"row":"column"};align-items:center;justify-content:center;gap:6px">
-          <div style="position:relative;width:${phone()?170:290}px;height:${phone()?170:290}px;display:grid;place-items:center"><div style="position:absolute;inset:0">${burst(phone()?170:290,"#ffd400")}</div>
-            <div class="shout" style="position:relative;font-size:${phone()?110:180}px;color:#fff;-webkit-text-stroke:3px #111;text-shadow:5px 5px 0 #1f3cff,10px 10px 0 #111"><span class="odo"><span><b>${prev}</b><b>${st}</b></span></span></div></div>
-          <div class="cap" style="font-size:${phone()?40:56}px;line-height:.95;color:#fff;-webkit-text-stroke:2px #111;paint-order:stroke fill;text-shadow:4px 4px 0 #111;transform:rotate(-3deg)">DAY${phone()?"<br>":" "}STREAK!</div>
+          <div style="position:relative;width:${phone()?100:290}px;height:${phone()?100:290}px;display:grid;place-items:center"><div style="position:absolute;inset:0">${burst(phone()?100:290,"#ffd400")}</div>
+            <div class="shout" style="position:relative;font-size:${phone()?62:180}px;color:#fff;-webkit-text-stroke:3px #111;text-shadow:5px 5px 0 #1f3cff,10px 10px 0 #111"><span class="odo"><span><b>${prev}</b><b>${st}</b></span></span></div></div>
+          <div class="cap" style="font-size:${phone()?34:56}px;line-height:.95;color:#fff;-webkit-text-stroke:2px #111;paint-order:stroke fill;text-shadow:3px 3px 0 #111;transform:rotate(-3deg)">DAY STREAK!</div>
         </div></section>
-      <section class="pnl" style="background:#fff8e6;padding:56px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:14px">
-        <div class="capbox" style="left:-5px;top:-5px;font-size:20px;border-width:0 5px 5px 0;background:#ffd400">${reprint?"BACK ON TRACK":"THIS WEEK"}</div>
-        ${weekPanels(c,phone()?38:40)}
-        <div style="font-size:16px;text-align:center">${tag}</div>
+      <section class="pnl dc-week" style="background:#fff8e6;padding:${phone()?"10px 8px 8px 8px":"56px 14px 18px"};display:flex;flex-direction:column;align-items:center;gap:${phone()?6:14}px">
+        <div class="capbox${phone()?" dc-wk-l":""}" style="left:-5px;top:-5px;font-size:20px;border-width:0 5px 5px 0;background:#ffd400">${reprint?"BACK ON TRACK":"THIS WEEK"}</div>
+        ${weekPanels(c,phone()?34:40)}
+        <div class="dc-tag" style="font-size:${phone()?14:16}px;text-align:center">${tag}</div>
       </section>
     </div>
   </div>
@@ -2123,12 +2135,12 @@ function aboutYou(c,after,o={}){
   stopAll();const p=profileOf(c);
   const grp=(g,opts,sel,label)=>`<div class="ans" role="group" aria-label="${esc(label)}">${opts.map(x=>`<button class="ch${sel.includes(x)?" on":""}" aria-pressed="${sel.includes(x)}" data-g="${g}" data-o="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
   const likes=AY_LIKES.concat(p.likes.filter(x=>!AY_LIKES.includes(x)));
-  const mem=()=>`<h3>What Gemini will remember</h3>
+  const mem=()=>`<h3>What Bama will remember</h3>
     <div class="mem"><div><span class="tag2">WHY</span> ${esc(p.why.join(" · ")||"–")}</div><div><span class="tag2">LIKES</span> ${esc(p.likes.join(" · ")||"–")}</div>
     <div><span class="tag2">TIME</span> ${esc(p.time||"–")} a day</div>${p.own?`<div><span class="tag2">ALSO</span> ${esc(p.own)}</div>`:""}<div><span class="tag2">LEVEL</span> <span class="mute">${p.level?esc(p.level):"after the test"}</span></div></div>`;
   plainFrame(`ABOUT YOU · ${c.lang.toUpperCase()}`,o.edit?100:15,`
     <section class="big dots ay" data-step="${o.step||0}" style="justify-content:flex-start;gap:16px">
-      <div class="kick">Gemini wants to get to know you · 1 minute<span class="ph-only ay-n"> · question ${(o.step||0)+1} of 3</span></div>
+      <div class="kick">Bama wants to get to know you · 1 minute<span class="ph-only ay-n"> · question ${(o.step||0)+1} of 3</span></div>
       <div class="q" data-q="0"><div class="bal2">Why are you learning ${esc(c.lang)}?</div>${grp("why",AY_WHY,p.why,"Why you're learning")}</div>
       <div class="q" data-q="1"><div class="bal2">What are you into? Your stories and chats will be about these.</div>${grp("likes",likes,p.likes,"What you're into")}</div>
       <div class="q" data-q="2"><div class="bal2">How much time do you have on most days?</div>${grp("time",AY_TIME,[p.time],"Time per day")}</div>
@@ -2161,7 +2173,7 @@ function aboutYou(c,after,o={}){
       rec.timer=setTimeout(()=>mic.click(),25000);return}
     clearTimeout(rec.timer);const r=rec.stop();rec=null;mic.innerHTML=ICN.mic(22,"#fff");mic.setAttribute("aria-label","Say it instead of typing");
     if(r.sec<0.6){st.textContent="That was very short. Try again.";return}
-    st.textContent="Gemini is listening to that…";
+    st.textContent="Bama is listening to that…";
     try{
       const j=await genParts([{text:`A language learner is telling a language app about themselves (any language, maybe mixed). Listen and return only JSON: {"text":"what they said, cleaned up, in ${c.explain}","why":[only items from ${JSON.stringify(AY_WHY)} that clearly apply],"likes":[short interests they mention, 1-3 words each, Capitalised],"time":"one of ${JSON.stringify(AY_TIME)} if they mention time per day, else empty"}`},{inlineData:{mimeType:"audio/wav",data:r.b64}}]);
       if(j.text){p.own=j.text;$("#ay-own").value=j.text}
@@ -2274,7 +2286,7 @@ async function placeAndPlan(c,o){
   stopAll();
   plainFrame(`YOUR PLAN · ${c.lang.toUpperCase()}`,85,`
     <section class="big dots" style="justify-content:center;align-items:center;text-align:center;gap:16px">
-      <div class="cap" style="font-size:clamp(34px,4.4vw,58px);line-height:1">GEMINI IS WRITING<br>YOUR COURSE MAP…</div>
+      <div class="cap" style="font-size:clamp(34px,4.4vw,58px);line-height:1">BAMA IS WRITING<br>YOUR COURSE MAP…</div>
       <p style="font-size:18px;margin:0;max-width:520px">It's reading your answers${o.transcript?" and your chat":""} and planning your route to fluency. This takes about 20 seconds.</p>
       <div class="meter" style="width:min(420px,80%)"><i class="indet"></i></div>
       <p class="err" id="pl-err" role="alert"></p><div id="pl-retry"></div>
@@ -2352,7 +2364,7 @@ function chapterTest(c){
       <ol style="font-size:19px;line-height:1.6;margin:0;padding-left:24px">
         <li><b>10 questions</b> on this chapter: listening, meanings, filling gaps, good replies.</li>
         <li><b>A 3-minute chat</b> with your tutor, using what you learned.</li></ol>
-      <p style="font-size:18px;margin:0">Pass with <b>${PASS}%</b>. Try as often as you like. When you pass, Gemini looks at how you did and <b>updates your plan</b>.</p>
+      <p style="font-size:18px;margin:0">Pass with <b>${PASS}%</b>. Try as often as you like. When you pass, Bama looks at how you did and <b>updates your plan</b>.</p>
       ${tries.length?`<div class="small">Earlier tries: ${tries.map(t=>`<b>${t.score}%</b>`).join(" · ")}</div>`:""}
       <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bt y big" id="ct-go">START THE TEST →</button><button class="bt big" id="ct-rev">REVIEW FIRST</button></div>
       <p class="err" id="ct-err" role="alert"></p>
@@ -2433,7 +2445,7 @@ async function ctJudge(c,res,transcript){
   stopAll();const m=c.map,ch=m.chapters[m.ch]||{},L=c.lang,E=c.explain;
   plainFrame(`CHAPTER ${m.ch+1} TEST`,90,`
     <section class="big dots" style="justify-content:center;align-items:center;text-align:center;gap:16px">
-      <div class="cap" style="font-size:clamp(34px,4.4vw,58px);line-height:1">GEMINI IS MARKING<br>YOUR TEST…</div>
+      <div class="cap" style="font-size:clamp(34px,4.4vw,58px);line-height:1">BAMA IS MARKING<br>YOUR TEST…</div>
       <p style="font-size:18px;margin:0;max-width:520px">It's checking your answers${transcript?" and your chat":""}, and looking at what to change in your plan.</p>
       <div class="meter" style="width:min(420px,80%)"><i class="indet"></i></div><p class="err" id="pl-err" role="alert"></p><div id="pl-retry"></div>
     </section>`,{one:true,back:"← HOME",next:"…",onExit:home});
@@ -2498,7 +2510,7 @@ function ctResult(c,r){
         <div class="cap" style="font-size:clamp(70px,9vw,120px);line-height:.9;color:${r.passed?"#0a7d4f":"#d62828"};text-shadow:4px 4px 0 #111">${r.score}%</div>
         <div style="font-size:17px;line-height:1.5">Questions: <b>${r.right}/${r.total}</b> (${r.quiz}%)<br>${r.chat==null?"Chat: skipped (questions only)":`Chat: <b>${r.chat}%</b>`}</div></div>
       <p style="font-size:18px;margin:0">${esc(r.j.feedback||"")}</p>
-      ${r.passed?`<div class="pn pad" style="background:#ffd400"><h3>What Gemini changed in your plan</h3><p style="font-size:17px;margin:6px 0 0">"${esc(r.changed||"Your plan carries on as it was.")}"</p></div>`
+      ${r.passed?`<div class="pn pad" style="background:#ffd400"><h3>What Bama changed in your plan</h3><p style="font-size:17px;margin:6px 0 0">"${esc(r.changed||"Your plan carries on as it was.")}"</p></div>`
         :`<div class="pn pad"><h3>Your weak spots</h3><ul style="margin:6px 0 0;padding-left:20px;font-size:17px;line-height:1.5">${(r.j.weak||[]).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>A few phrases from this chapter.</li>"}</ul>
           <p class="small" style="margin:8px 0 0">${r.prac.length?`<b>${r.prac.length} phrases</b> are back in your review for today: `+r.prac.map(esc).join(" · "):""}</p></div>`}
       ${wrong.length?`<details class="pn pad"><summary class="cap" style="font-size:20px;cursor:pointer">See the ${wrong.length} question${wrong.length===1?"":"s"} you missed</summary>
@@ -2534,21 +2546,21 @@ function mapView(c,o={}){
   <div class="map-tabs ph-only" role="tablist" aria-label="Course map">${[["ch","This chapter"],["route","Route"],["you","About you"]].map(([k,t])=>`<button role="tab" data-mt="${k}" aria-selected="${k==="ch"}">${t}</button>`).join("")}</div>
   <div class="map-grid" data-mtab-on="ch">
     <section style="display:flex;flex-direction:column;gap:12px;min-width:0">
-      <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">YOUR COURSE MAP · ${esc(c.lang.toUpperCase())} · MADE FOR YOU BY GEMINI</div>
+      <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">YOUR COURSE MAP · ${esc(c.lang.toUpperCase())} · MADE FOR YOU BY BAMA</div>
         <h1 class="cap" style="margin:2px 0 0;font-size:clamp(30px,3.6vw,46px);line-height:1">CHAPTER ${m.ch+1} · ${esc((ch.title||"").toUpperCase())}</h1>${ch.goal?`<div style="font-size:16px;margin-top:4px">${esc(ch.goal)}</div>`:""}</div>
         <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> in this chapter<br>${m.done||0} lesson${(m.done||0)===1?"":"s"} done in total</div></div>
       ${ls.length?`<div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
         <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>Chapter test</b><small>Questions + a 3-minute chat with the tutor · pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
-        :`<div class="pn pad">Gemini is planning this chapter… <span class="small">(it takes a few seconds)</span></div>`}
-      <div class="sec-h" data-mtab="route" style="margin:8px 0 0"><h2>After that · the rough route</h2><span class="small">Gemini fills these in as you go</span></div>
+        :`<div class="pn pad">Bama is planning this chapter… <span class="small">(it takes a few seconds)</span></div>`}
+      <div class="sec-h" data-mtab="route" style="margin:8px 0 0"><h2>After that · the rough route</h2><span class="small">Bama fills these in as you go</span></div>
       <div class="chaps" data-mtab="route">${rough||'<div class="small">You\'re on the last chapter of the plan.</div>'}</div>
     </section>
     <aside style="display:flex;flex-direction:column;gap:16px;min-width:0">
       <div class="pn pad" data-mtab="route"><h3>Destination</h3><div style="font-size:16px;margin:2px 0 10px">${esc(m.dest||"")}</div>
         <div style="display:flex;gap:6px">${LV.map(l=>`<div style="flex:1;text-align:center"><div style="height:16px;border:3px solid #111;background:${LV.indexOf(l)<LV.indexOf(lvNow)?"#0a7d4f":l===lvNow?"#ffd400":"#fff"}"></div><div class="cap" style="font-size:17px;margin-top:2px">${l}</div></div>`).join("")}</div>
         <div class="small" style="margin-top:8px">You're here: <b>${esc(lvNow)}</b></div></div>
-      ${last&&last.text?`<div class="pn pad" data-mtab="route" style="background:#ffd400"><h3>${m.changes.length>1?"Latest change"+(last.after?" · after chapter "+last.after:""):"Why this plan"}</h3><p style="font-size:16px;line-height:1.45;margin:6px 0 0">"${esc(last.text)}"</p><div class="small" style="margin-top:6px">Gemini · ${esc(last.d)}</div></div>`:""}
-      <div class="pn pad" data-mtab="you"><h3>What Gemini knows about you</h3><div class="mem" style="margin-top:6px">
+      ${last&&last.text?`<div class="pn pad" data-mtab="route" style="background:#ffd400"><h3>${m.changes.length>1?"Latest change"+(last.after?" · after chapter "+last.after:""):"Why this plan"}</h3><p style="font-size:16px;line-height:1.45;margin:6px 0 0">"${esc(last.text)}"</p><div class="small" style="margin-top:6px">Bama · ${esc(last.d)}</div></div>`:""}
+      <div class="pn pad" data-mtab="you"><h3>What Bama knows about you</h3><div class="mem" style="margin-top:6px">
         <div><span class="tag2">LIKES</span> ${esc(p.likes.join(" · ")||"–")}</div>
         <div><span class="tag2">KNOWS</span> ${c.bank.length} phrases · ${strongN} strong</div>
         ${p.strong&&p.strong.length?`<div><span class="tag2">STRONG</span> ${esc(p.strong.join(" · "))}</div>`:""}
@@ -2579,13 +2591,28 @@ $$(".tabbar [data-tab]").forEach(b=>b.onclick=()=>({home,learn:learnNow,talk:()=
 // pick a pronunciation model for people who set up before it existed
 // …and move to a newer, faster reader model when your key gets one
 if(S.settings.apiKey&&S.settings.voice!=="device")listModels().then(ms=>{const best=ttsModels(ms)[0]||"",cur=S.settings.ttsModel;
-  if(cur===undefined||(best&&cur&&modelVer(best)>modelVer(cur))){S.settings.ttsModel=best;save();if(cur)toast("Switched Gemini's reading voice to a faster model: "+best)}}).catch(()=>{});
+  if(cur===undefined||(best&&cur&&modelVer(best)>modelVer(cur))){S.settings.ttsModel=best;save();if(cur)toast("Switched Bama's reading voice to a faster model: "+best)}}).catch(()=>{});
 applyBW();
 // a real installable app: offline helper + the browser's install button
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__install=e});
-window.addEventListener("appinstalled",()=>{window.__install=null;toast("Bama is installed. Open it from your home screen.")});
-function installApp(){const e=window.__install;if(!e)return toast("Use your browser menu: Install app / Add to Home Screen");e.prompt();e.userChoice.finally(()=>{window.__install=null})}
+/* while Android builds the app, show that it's working, and say so when it takes long */
+const INST={t0:0,iv:0};
+function instMsg(html,kind){let el=document.getElementById("inst");if(!html){if(el)el.remove();return}
+  if(!el){el=document.createElement("div");el.id="inst";el.setAttribute("role","status");el.setAttribute("aria-live","polite");document.body.appendChild(el)}
+  el.className="inst "+(kind||"");el.innerHTML=html}
+function instWatch(){clearInterval(INST.iv);INST.t0=Date.now();
+  const tick=()=>{const s=Math.round((Date.now()-INST.t0)/1000);
+    if(s<40)instMsg(`<b class="cap">INSTALLING BAMA…</b><span>${s} s · Android is building the app. Keep this page open and online.</span>`);
+    else instMsg(`<b class="cap">TAKING A LONG TIME…</b><span>${s} s · Android is still building it. Check your notifications for "Installing". Nothing after 3 minutes? Chrome ⋮ → <b>Add to home screen</b> → <b>Install</b>.</span><button class="xb" id="inst-x">OK</button>`,"slow");
+    const x=document.getElementById("inst-x");if(x)x.onclick=()=>{clearInterval(INST.iv);instMsg("")};
+    if(s>240){clearInterval(INST.iv)}};
+  tick();INST.iv=setInterval(tick,1000)}
+window.addEventListener("appinstalled",()=>{window.__install=null;clearInterval(INST.iv);
+  instMsg(`<b class="cap">BAMA IS INSTALLED!</b><span>Open it from your home screen.</span>`,"ok");setTimeout(()=>instMsg(""),6000)});
+function installApp(){const e=window.__install;
+  if(!e){if(matchMedia("(display-mode: standalone)").matches)return toast("You're already in the Bama app");return toast("Use your browser menu: Install app / Add to Home Screen")}
+  e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==="accepted")instWatch()}).finally(()=>{window.__install=null})}
 home();
 
 
