@@ -370,6 +370,23 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
   .ph-big{font-size:clamp(38px,11vw,56px)}
 }
 
+/* ---------- phone = an app, not a web page ---------- */
+@media (max-width:900px){
+  /* home: exactly one screen, nothing below it (the rest is in MENU) */
+  body[data-page=home]{height:100dvh;overflow:hidden;overscroll-behavior:none}
+  body[data-page=home] .wrap>:not(.home-grid),body[data-page=home] .home-grid>:not(.cover){display:none!important}
+  body[data-page=home] .wrap{padding-bottom:0}
+  .home-grid>.cover{height:calc(100dvh - 60px);min-height:0}
+  /* lessons: the screen stays put, BACK / NEXT never move, only the middle scrolls */
+  body[data-mode=focus]{height:100dvh;overflow:hidden;overscroll-behavior:none}
+  .fx{height:100dvh;min-height:0;overflow:hidden}
+  .fx-main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;grid-auto-rows:max-content;align-content:start}
+  .fx-main{grid-template-rows:minmax(100%,max-content)}
+  .fx-main>.big{min-height:100%}
+  .fx .lines,.fx .chat{flex-shrink:0}
+  .fx-dock{position:static}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -884,7 +901,7 @@ function shell(active){
   window.scrollTo(0,0);
 }
 function focusMode(){document.body.dataset.mode="focus";window.scrollTo(0,0)}
-const GO={home:()=>home(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course())};
+const GO={home:()=>home(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),mkmap:()=>smartStart(course())};
 function openMenu(){
   const c=course(),names=Object.keys(S.courses);
   const m=document.createElement("div");m.className="menu";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Menu");
@@ -895,8 +912,9 @@ function openMenu(){
     <button class="mi" data-m="home"><span>Today's issue</span><span class="d">${c?(c.map?`lesson ${c.map.ls+1} of ${((c.map.chapters[c.map.ch]||{}).lessons||[]).length||CH_LEN}`:`day ${c.unitDay} of ${DAYS_PER_UNIT}`):""}</span></button>
     <button class="mi" data-m="talk"><span>Free talk</span><span class="d">any topic</span></button>
     <button class="mi" data-m="bank"><span>Phrase bank</span><span class="d">${c?c.bank.length:0} · bin</span></button>
-    ${c&&c.map?`<button class="mi" data-m="map"><span>Course map</span><span class="d">chapter ${c.map.ch+1}</span></button>`:""}
     <button class="mi" data-m="test"><span>Test yourself</span><span class="d">pick units</span></button>
+    <button class="mi" data-m="videos"><span>Videos to watch</span><span class="d">${c?levelOf(c)+" picks":""}</span></button>
+    ${c&&c.map?`<button class="mi" data-m="map"><span>Progress · course map</span><span class="d">chapter ${c.map.ch+1} · lesson ${Math.min(c.map.ls+1,7)}</span></button>`:c?`<button class="mi" data-m="mkmap"><span>Make my course map</span><span class="d">new</span></button>`:""}
     <button class="mi" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
     <button class="mi" data-m="settings"><span>Settings</span></button>
   </nav>
@@ -957,6 +975,7 @@ function home(){
       </div>
       <div class="chips"><span>Phase ${t.phase+1} · ${esc(ph.name)}</span><span>Level ${ph.cefr}</span><span>About 25 min today</span></div>`}
       <div class="cov-sum">${needsSetup?"Finish setting up: about you, a short level test, your plan":testDue?"Chapter test today":"6 steps · about 25 min"} · ${st}-day streak</div>
+      ${!mp&&!needsSetup?`<button class="chip-b ph-only js-mkmap" style="align-self:flex-start">GET MY COURSE MAP →</button>`:""}
       <div class="cov-go"><button class="bt y big js-start">${label}</button><button class="talkr js-talk" aria-label="Free talk with your tutor">${ICN.mic(26)}TALK</button></div>
     </section>
     <section class="pn pad todo" aria-label="Today's steps">
@@ -977,13 +996,17 @@ function home(){
   ${videos(c)}
   </div>`;
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
-  $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());$$(".js-talk").forEach(b=>b.onclick=freeTalk);
+  $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
   $("#free").onclick=freeTalk;$("#h-coll")&&($("#h-coll").onclick=collection);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
   $$("[data-iss='0']").forEach(b=>b.onclick=()=>$("#start").click());
   [$("#h-map"),$("#h-map2")].forEach(b=>b&&(b.onclick=()=>mapView(c)));
   if($("#h-mk"))$("#h-mk").onclick=()=>smartStart(c);
   $$("[data-iss]").forEach(b=>{if(b.dataset.iss!=="0"&&mp)b.onclick=()=>mapView(c)});
+}
+function videosPage(){
+  stopAll();const c=course();if(!c)return home();theme(c.lang);shell("videos");
+  app.innerHTML=`<div class="wrap">${videos(c)}</div>`;
 }
 function videos(c){
   const lv=levelOf(c),plan=VIDEO_PLAN[lv]||VIDEO_PLAN.A1,t=topicOf(c).topic.toLowerCase();
@@ -2181,7 +2204,7 @@ function reviewOnly(c){c.session=null;const s=ensureSession(c);s.step=0;s.review
 
 /* ---------- the Course map page ---------- */
 function mapView(c,o={}){
-  stopAll();theme(c.lang);shell("home");
+  stopAll();theme(c.lang);shell("map");
   const m=c.map,p=profileOf(c);
   if(!m){home();return}
   if(m.chapters[m.ch]?.rough&&!m.planning)planNextChapter(c).then(()=>{if(view&&$("#map-page"))mapView(c,o)});
