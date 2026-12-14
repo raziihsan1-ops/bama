@@ -341,6 +341,35 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
 .map-ct{text-align:right}@media (max-width:900px){.map-ct{text-align:left}}
 .st-ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;padding:12px 0 6px;border-top:3px dashed var(--ink);position:sticky;bottom:-1px;background:var(--paper);z-index:2}
 
+/* ---------- phone home: one full blue screen, START + TALK at the bottom (as in the phone mockup) ---------- */
+.cov-sum,.cov-go{display:none}
+@media (max-width:900px){
+  body[data-page=home] .top{background:var(--lc);border-bottom-color:var(--lc)}
+  body[data-page=home] .wrap{padding-top:0}
+  .home-grid>.cover{margin:0 -14px;border:0;box-shadow:none;min-height:calc(100svh - 60px);padding:16px 18px 20px;justify-content:flex-start;gap:14px}
+  .home-grid>.cover>:first-child{margin-top:auto}
+  .cover .streakb,.cover .chips{display:none}
+  .cover .tag{font-size:16px}
+  .cover .sub{font-size:16px;padding:8px 14px;display:block}
+  .cover .prog .lbl{font-size:14px}
+  .cov-sum{display:block;font-size:16px;line-height:1.4}
+  .cov-go{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:14px}
+  .cov-go .bt{flex:1;min-width:0;min-height:68px;font-size:clamp(20px,6.6vw,28px);white-space:nowrap;line-height:1;padding:0 10px}
+  .todo .go{display:none}
+  .todo h2{font-size:24px}
+}
+
+/* ---------- phone lesson screens: everything inside one panel (as in the phone mockups) ---------- */
+.ph-only{display:none}
+@media (max-width:900px){
+  .ph-only{display:flex}.lap-only{display:none!important}
+  .ph-hear{gap:10px;margin-top:auto;padding-top:6px}.ph-hear .dk{flex:1;justify-content:center;background:#fff;color:var(--ink)}
+  .fx .side:not(:has(>.sd:not(.lap-only))){display:none}
+  .fx .side .sd{padding:12px 14px}
+  .fx .side h3{font-size:20px}
+  .ph-big{font-size:clamp(38px,11vw,56px)}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -849,7 +878,7 @@ function toast(html,action,label){
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
-  document.body.dataset.mode="page";
+  document.body.dataset.mode="page";document.body.dataset.page=active||"";
   $$(".nav .bt").forEach(b=>{if(b.dataset.go===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const c=course();$("#iss").textContent=c?`ISSUE #${(c.sessions||0)+1}`:"ISSUE #1";
   window.scrollTo(0,0);
@@ -898,8 +927,9 @@ function home(){
   const s=c.session&&c.session.started===today()?c.session:null;
   const stepNow=s?Math.min(s.step,6):0,inSession=s&&s.step>0&&s.step<6;
   const due=dueCards(c).length;
+  const needsSetup=!c.map&&!c.sessions&&!(c.bank||[]).length&&!inSession;
   const testDue=c.map&&c.map.testDue&&!inSession;
-  const label=inSession?"CONTINUE →":testDue?"CHAPTER TEST →":doneToday?"ANOTHER LESSON →":"START →";
+  const label=needsSetup?"SET UP MY COURSE →":inSession?"CONTINUE →":testDue?"CHAPTER TEST →":doneToday?"ANOTHER LESSON →":"START →";
   const units=unitCount(c),others=names.filter(n=>n!==c.lang);
   const mp=c.map?mapPos(c):null;
   const issMap=mp?c.map.chapters.slice(c.map.ch,c.map.ch+3).map((x,k)=>`<button class="iss-c" data-iss="${k}" style="${k===0?"background:#ffd400":""}${x.rough?";border-style:dashed;box-shadow:none":""}"><span class="cap">CHAPTER ${c.map.ch+k+1}${k===0?" · NOW":""}</span><span class="nm">${esc(x.title)}</span><span class="small">${k===0?(c.map.testDue?"chapter test":`lesson ${c.map.ls+1} of ${(x.lessons||[]).length||CH_LEN}`):x.rough?"rough plan":"planned"}</span></button>`).join(""):"";
@@ -914,7 +944,7 @@ function home(){
       </div>
       <div>
         <h1 class="lang" style="${natFont(c.lang)}">${esc(li.nat)}</h1>
-        <div style="margin-top:16px"><span class="sub">${testDue?"Chapter test: "+esc(mp.ch.title):esc(t.name)}</span></div>
+        <div style="margin-top:16px"><span class="sub">${needsSetup?"Your course isn't set up yet":testDue?"Chapter test: "+esc(mp.ch.title):esc(t.name)}</span></div>
       </div>
       ${mp?`<div class="prog" aria-label="Chapter ${c.map.ch+1}: lesson ${c.map.ls+1} of ${(mp.ch.lessons||[]).length||CH_LEN}">
         <div class="lbl"><span>${c.map.testDue?"All lessons done · the chapter test is next":`Lesson ${c.map.ls+1} of ${(mp.ch.lessons||[]).length||CH_LEN} · then the chapter test`}</span><span>${c.map.done||0} lesson${(c.map.done||0)===1?"":"s"} done</span></div>
@@ -926,6 +956,8 @@ function home(){
         <div class="bar"><i style="width:${Math.round(100*(c.unitDay-1)/DAYS_PER_UNIT)}%"></i></div>
       </div>
       <div class="chips"><span>Phase ${t.phase+1} · ${esc(ph.name)}</span><span>Level ${ph.cefr}</span><span>About 25 min today</span></div>`}
+      <div class="cov-sum">${needsSetup?"Finish setting up: about you, a short level test, your plan":testDue?"Chapter test today":"6 steps · about 25 min"} · ${st}-day streak</div>
+      <div class="cov-go"><button class="bt y big js-start">${label}</button><button class="talkr js-talk" aria-label="Free talk with your tutor">${ICN.mic(26)}TALK</button></div>
     </section>
     <section class="pn pad todo" aria-label="Today's steps">
       <h2 style="font-size:30px">Today, in order</h2>
@@ -944,7 +976,8 @@ function home(){
   ${collBox()}
   ${videos(c)}
   </div>`;
-  $("#start").onclick=()=>{if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
+  $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
+  $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());$$(".js-talk").forEach(b=>b.onclick=freeTalk);
   $("#free").onclick=freeTalk;$("#h-coll")&&($("#h-coll").onclick=collection);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
   $$("[data-iss='0']").forEach(b=>b.onclick=()=>$("#start").click());
@@ -1210,17 +1243,18 @@ function stepPhrases(c,s){
           ${p.lit?`<div style="font-size:17px">Word by word: ${esc(p.lit)}</div>`:""}${p.note?`<div style="font-size:17px">${esc(p.note)}</div>`:""}
           ${p.ex?`<div style="font-size:17px;border-top:3px dashed #111;padding-top:8px"><span class="tl">${esc(p.ex)}</span>${p.exm?` · ${esc(p.exm)}`:""}</div>`:""}
         </div>
+        <div class="ph-only ph-hear"><button class="dk js-hn">${ICN.spk()} NORMAL</button><button class="dk js-hs">${ICN.slow()} SLOW</button></div>
       </section>
       <aside class="side">
-        <div class="sd" style="display:flex;flex-direction:column;gap:10px"><h3>Hear it</h3>
+        <div class="sd lap-only" style="display:flex;flex-direction:column;gap:10px"><h3>Hear it</h3>
           <button class="dk" id="hn" style="width:100%">${ICN.spk()} NORMAL</button><button class="dk" id="hs" style="width:100%">${ICN.slow()} SLOW</button>
           <div class="small">Say it out loud 3 times before you go on.</div></div>
-        <div class="sd"><h3>Today's ${P.length} phrases</h3><div class="plist">${P.map((x,j)=>`<button data-j="${j}" class="${j===i?"now":seen.has(j)?"seen":""}"><span class="tl">${esc(x.t)}</span></button>`).join("")}</div></div>
+        <div class="sd lap-only"><h3>Today's ${P.length} phrases</h3><div class="plist">${P.map((x,j)=>`<button data-j="${j}" class="${j===i?"now":seen.has(j)?"seen":""}"><span class="tl">${esc(x.t)}</span></button>`).join("")}</div></div>
         ${L.tip&&i===P.length-1?`<div class="sd" style="background:#ffd400"><h3>${esc(L.tip.title)}</h3><p class="small" style="margin-top:4px">${esc(L.tip.body)}</p></div>`:""}
       </aside>`,{next:i<P.length-1?"NEXT →":"NEXT: STORY →",
         onBack:()=>{if(i>0){i--;draw()}else prevStep()},
         onNext:()=>{if(i<P.length-1){i++;draw()}else{P.forEach(x=>addCard(c,x.t,x.m,{note:[x.reg,x.note].filter(Boolean).join(" · "),rom:x.r}));s.pi=0;save();nextStep()}}});
-      $("#hn").onclick=()=>speak(p.t,c.code,null,"normal");$("#hs").onclick=()=>speak(p.t,c.code,null,"slow");
+      $$("#hn,.js-hn").forEach(b=>b.onclick=()=>speak(p.t,c.code,null,"normal"));$$("#hs,.js-hs").forEach(b=>b.onclick=()=>speak(p.t,c.code,null,"slow"));
       $$("[data-j]").forEach(b=>b.onclick=()=>{i=Number(b.dataset.j);draw()});
       speak(p.t,c.code,null,"normal");
     };
