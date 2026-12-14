@@ -424,6 +424,16 @@ body.bw .cover .talkr svg *{stroke:#111}
 .sc-out{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .sc-row{border:3px solid var(--ink);background:#fff;padding:6px 10px;line-height:1.35}.sc-row .ok{color:#0a6b44}.sc-row .bad{color:#b01818}
 
+/* voice loading line + voices-ready counter */
+#vstat{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(92vw,560px);
+  background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 14px;font-weight:700;font-size:16px;line-height:1.3}
+#vstat.bad{background:#ffe3e3;color:#8a1010}
+#vstat .spin{flex:none;width:18px;height:18px;border:3px solid var(--ink);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#vstat .spin{animation:none;border-right-color:var(--ink);opacity:.6}}
+.vready{display:inline-flex;align-items:center;gap:4px;font-family:Bangers,sans-serif;letter-spacing:.06em;font-size:15px;color:#111;background:#ffd400;border:2px solid #111;padding:2px 8px;white-space:nowrap}
+@media (max-width:900px){.vready{font-size:13px;padding:1px 5px}.vready .vr-l{display:none}#vstat{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 186px);font-size:15px;width:max-content}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -723,7 +733,9 @@ function playClip(b64,onend,rate,onTime){
   const a=player();
   a.ontimeupdate=onTime?()=>{if(a.duration)onTime(a.currentTime/a.duration)}:null;
   if(VOICE.url)URL.revokeObjectURL(VOICE.url);
-  VOICE.url=URL.createObjectURL(pcmToWav(b64ToBytes(b64)));
+  const raw=b64ToBytes(b64),lead=new Uint8Array(Math.round(24000*(/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)?0.32:0.06))*2),pcm=new Uint8Array(lead.length+raw.length);
+  pcm.set(lead);pcm.set(raw,lead.length);
+  VOICE.url=URL.createObjectURL(pcmToWav(pcm));
   a.onended=()=>{VOICE.busy=false;onend&&onend()};a.onerror=null;
   a.src=VOICE.url;a.load();
   a.defaultPlaybackRate=rate;a.playbackRate=rate;a.preservesPitch=true;a.webkitPreservesPitch=true;
@@ -744,29 +756,39 @@ function deviceSpeak(text,lang,onend,rate){
     speechSynthesis.speak(u);
   }catch(e){onend&&onend()}
 }
-function stopVoice(){VOICE.tok++;VOICE.busy=false;try{VOICE.el&&VOICE.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function stopVoice(){VOICE.tok++;vstat("");VOICE.busy=false;try{VOICE.el&&VOICE.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 // mode: "slow" = clearly slower (70%), "normal" = natural speed, nothing = your setting
+function vstat(t,kind){let el=document.getElementById("vstat");
+  if(!t){if(el)el.remove();return}
+  if(!el){el=document.createElement("div");el.id="vstat";el.setAttribute("role","status");el.setAttribute("aria-live","polite");document.body.appendChild(el)}
+  el.className=kind||"";el.innerHTML=(kind==="bad"?"":'<i class="spin" aria-hidden="true"></i>')+esc(t)}
 function speak(text,code,onend,mode,voice){
   stopVoice();if(!text)return onend&&onend();
   const rate=mode===true||mode==="slow"?0.7:mode==="normal"?1:(S.settings.slow?0.85:1);
   if(S.settings.voice==="device"||!S.settings.apiKey)return deviceSpeak(text,code,onend,rate);
-  const tok=VOICE.tok,lang=langOfCode(code);
-  if(!hasClip(text,lang,voice))document.body.dataset.vw="1";
+  const tok=VOICE.tok,lang=langOfCode(code),t0=Date.now();
+  let tick=null;
+  if(!hasClip(text,lang,voice)){document.body.dataset.vw="1";
+    const show=()=>{if(tok!==VOICE.tok){clearInterval(tick);return}const s=Math.round((Date.now()-t0)/1000),w=Math.ceil((VOICE.ttsWait-Date.now())/1000);
+      vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Gemini is recording this${s>=2?` · ${s} s`:""}…`)};
+    show();tick=setInterval(show,500)}
   VOICE.tapBusy++;
-  const done=()=>{VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw};
+  const done=()=>{clearInterval(tick);VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw;if(tok===VOICE.tok)vstat("")};
   const tryGet=n=>getClip(text,lang,0,voice).catch(e=>n>0&&tok===VOICE.tok?new Promise(r=>setTimeout(r,1200)).then(()=>tryGet(n-1)):Promise.reject(e));
   tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate)})
-    .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;toast("Gemini's voice is busy right now. Tap again in a moment.");onend&&onend()});
+    .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;
+      vstat("Couldn't get Gemini's voice just now. Tap again in a moment.","bad");setTimeout(()=>{if(tok===VOICE.tok)vstat("")},5000);onend&&onend()});
 }
 // fetch today's lesson audio in the background, one clip at a time
 function prefetchLesson(c,L,first){
   if(S.settings.voice==="device"||!L)return;
   const lang=c.lang,key=lang+"|"+(L.title||"")+"|"+(L.phrases||[]).length;
-  const jobs=[];const add=(t,v)=>{if(t&&!jobs.some(j=>j.t===t&&j.v===v))jobs.push({t,v})};
+  const jobs=[],all=[];const add=(t,v)=>{if(t&&!all.some(j=>j.t===t&&j.v===v)){jobs.push({t,v});all.push({t,v})}};
   if(first)add(first);
   (L.phrases||[]).forEach(p=>add(p.t));
   if(VOICE.warm.has(key)&&!first)return;VOICE.warm.add(key);
   const cast=storyCast(L),who=t=>{const m=t.match(/^([^:]{1,20}):/);return m?cast[m[1].trim()]:undefined};
+  VOICE.prep={lang,jobs:all};
   (L.shadow||[0,1,2]).forEach(i=>{const l=L.story?.lines?.[i];if(l)add(stripSpeaker(l.t),who(l.t))});
   let convTried=false;
   const worker=async()=>{
@@ -786,7 +808,9 @@ async function listModels(){
   if(!r.ok)throw new Error(j.error?.message||"Could not load models");
   return j.models||[];
 }
-function ttsModels(models){return models.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/tts/.test(m.name)).map(m=>m.name.replace("models/","")).sort((a,b)=>(/flash/.test(b)?1:0)-(/flash/.test(a)?1:0))}
+const modelVer=n=>parseFloat((String(n).match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1])||0;
+function ttsModels(models){return models.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/tts/.test(m.name)).map(m=>m.name.replace("models/",""))
+  .sort((a,b)=>modelVer(b)-modelVer(a)||(/flash/.test(b)?1:0)-(/flash/.test(a)?1:0)||(/pro/.test(a)?1:0)-(/pro/.test(b)?1:0))}
 async function genParts(parts){
   const m=S.settings.textModel||"gemini-flash-latest";
   const r=await fetch(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -964,6 +988,16 @@ async function soundCheck(out){
   try{const vs=speechSynthesis.getVoices();row("4 · Device voices",`${vs.length} voices on this device`,vs.length>0)}catch(e){row("4 · Device voices","not available",false)}
   if(VOICE.lastErr)row("Last problem",VOICE.lastErr,false);
 }
+
+/* "voices ready" counter at the top of lesson screens while today's audio is prepared */
+setInterval(()=>{
+  const top=document.querySelector(".fx-top"),p=VOICE.prep;let el=document.getElementById("vready");
+  if(!top||!p||!p.jobs.length){if(el)el.remove();return}
+  const all=p.jobs.length,ok=p.jobs.filter(j=>hasClip(j.t,p.lang,j.v)).length;
+  if(ok>=all){if(el&&!el.dataset.done){el.dataset.done=1;el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>READY ✓`;setTimeout(()=>{el.remove();VOICE.prep=null},2500)}return}
+  if(!el){el=document.createElement("span");el.id="vready";el.className="vready";top.insertBefore(el,top.querySelector(".xb"))}
+  el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>${ok}/${all}`;el.title="Today's audio being prepared by Gemini";
+},800);
 
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
@@ -1153,7 +1187,7 @@ function settings(first){
     <label class="l" for="s-tts">Gemini pronunciation model</label><select id="s-tts"><option value="${esc(st.ttsModel||"")}">${esc(st.ttsModel||"Use the voice tutor model")}</option></select>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label>
     <button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></section>
-  ${first?"":`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">If Chrome blocks the microphone when you open this file directly, open a terminal in the file's folder, run <code>python -m http.server 8000</code>, then visit <code>http://localhost:8000</code> and open the file there.</p></section>
+  ${first?"":`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
   <section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Backup</h2><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div>
     <h2 style="font-size:24px;margin-top:22px;color:var(--red)">Danger zone</h2>
@@ -2336,7 +2370,9 @@ function smartStart(c){aboutYou(c,()=>levelTest(c))}
 $$(".nav [data-go]").forEach(b=>b.onclick=()=>GO[b.dataset.go]());
 $("#logo").onclick=home;$("#menu-b").onclick=openMenu;
 // pick a pronunciation model for people who set up before it existed
-if(S.settings.apiKey&&S.settings.ttsModel===undefined)listModels().then(ms=>{S.settings.ttsModel=ttsModels(ms)[0]||"";save()}).catch(()=>{});
+// …and move to a newer, faster reader model when your key gets one
+if(S.settings.apiKey&&S.settings.voice!=="device")listModels().then(ms=>{const best=ttsModels(ms)[0]||"",cur=S.settings.ttsModel;
+  if(cur===undefined||(best&&cur&&modelVer(best)>modelVer(cur))){S.settings.ttsModel=best;save();if(cur)toast("Switched Gemini's reading voice to a faster model: "+best)}}).catch(()=>{});
 applyBW();
 // a real installable app: offline helper + the browser's install button
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
