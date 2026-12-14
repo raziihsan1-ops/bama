@@ -434,6 +434,152 @@ body.bw .cover .talkr svg *{stroke:#111}
 .vready{display:inline-flex;align-items:center;gap:4px;font-family:Bangers,sans-serif;letter-spacing:.06em;font-size:15px;color:#111;background:#ffd400;border:2px solid #111;padding:2px 8px;white-space:nowrap}
 @media (max-width:900px){.vready{font-size:13px;padding:1px 5px}.vready .vr-l{display:none}#vstat{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 186px);font-size:15px;width:max-content}}
 
+/* ================= PHONE APP SHELL: fixed top bar + comic tab bar, pages scroll inside ================= */
+.tabbar{display:none}
+@media (max-width:900px){
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(64px + env(safe-area-inset-bottom,0px));padding:0 6px env(safe-area-inset-bottom,0px);
+    background:#111;border-top:4px solid #111;box-shadow:0 -3px 0 var(--yel);gap:4px;align-items:center}
+  .tabbar button{flex:1;min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:#fff;
+    font-family:Bangers,sans-serif;letter-spacing:.06em;font-size:13px;cursor:pointer;border-radius:10px}
+  .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar .tb-talk{flex:none;width:64px;height:64px;margin-top:-22px;border-radius:50%;background:var(--red);border:4px solid #111;box-shadow:0 0 0 3px var(--yel)}
+  .tabbar .tb-talk span{font-size:12px}
+  body[data-page=home] [data-tab=home],body[data-page=bank] [data-tab=bank],body[data-page=settings] [data-tab=more],body[data-page=test] [data-tab=more],
+  body[data-page=map] [data-tab=more],body[data-page=videos] [data-tab=more],body[data-page=collection] [data-tab=more]{background:var(--yel);color:#111}
+  body[data-mode=focus] .tabbar{display:none}
+  .menu-b{display:none!important}
+  /* pages scroll inside the app area, the bars never move */
+  body[data-mode=page]{height:100dvh;overflow:hidden;overscroll-behavior:none}
+  body[data-mode=page] #app{position:fixed;left:0;right:0;top:60px;bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  body[data-mode=page] .top{position:fixed;left:0;right:0;top:0}
+  body[data-page=home] #app{overflow:hidden}
+  .home-grid>.cover{height:calc(100dvh - 124px - env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;left:12px;right:12px}
+  /* a main button that always stays at the bottom of the screen */
+  .pin-b{position:sticky;bottom:0;z-index:5;background:var(--paper);padding:10px 0 12px;margin-top:12px;box-shadow:0 -10px 12px -8px rgba(0,0,0,.12)}
+  .pin-b .bt{width:100%}
+}
+body.bw .tabbar .tb-talk{background:#fff;color:#111;box-shadow:0 0 0 3px #fff}
+
+/* settings: first-time "advanced" folds, and the phone section list */
+details.adv{margin-top:14px;border-top:3px dashed var(--ink);padding-top:10px}
+details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;align-items:center}
+.set-list{display:none}
+@media (max-width:900px){
+  body[data-page=setup] .tabbar{display:none}
+  body[data-page=setup] #app{bottom:0}
+  .set-head{padding:16px 18px}.set-head .lang{font-size:46px!important}
+  .set-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .set-li{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;text-align:left;gap:0 10px;padding:12px 16px;border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 var(--ink);color:var(--ink);cursor:pointer}
+  .set-li b{font-size:21px;grid-column:1}.set-li span{font-size:14px;grid-column:1}.set-li i{grid-row:1/3;grid-column:2;font-style:normal;font-family:Bangers,sans-serif;font-size:30px}
+  body[data-page=settings] .set-sec,body[data-page=settings] .set-save{display:none}
+  body[data-page=settings][data-setsec] .set-list,body[data-page=settings][data-setsec] .set-head{display:none}
+  body[data-setsec=tutor] .set-sec[data-sec=tutor],body[data-setsec=sound] .set-sec[data-sec=sound],body[data-setsec=look] .set-sec[data-sec=look],
+  body[data-setsec=about] .set-sec[data-sec=about],body[data-setsec=mic] .set-sec[data-sec=mic],body[data-setsec=backup] .set-sec[data-sec=backup],
+  body[data-setsec=danger] .set-sec[data-sec=danger]{display:block;margin-top:14px!important}
+  body[data-setsec=tutor] .set-save,body[data-setsec=sound] .set-save{display:block}
+  .set-back{min-height:40px;font-size:17px;margin-bottom:12px}
+}
+
+/* phone: language picker = compact grid, GET STARTED always at the bottom */
+@media (max-width:900px){
+  .nc-head{padding:14px 16px}.nc-head .lang{font-size:40px!important}.nc-head p{display:none}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px!important}
+  .tile{min-height:76px;padding:8px;border-width:3px;box-shadow:3px 3px 0 var(--ink)}
+  .tile .nat{font-size:20px;line-height:1.05;word-break:break-word}
+  .tile .small{font-size:11px;line-height:1.2}
+  .tile.lc.sel::after{font-size:11px;padding:0 4px;margin-top:2px}
+  .nc-next{margin-top:14px!important;padding:14px 16px}.nc-next h2{font-size:22px!important}
+  .nc-next .pin-b{margin:6px -16px -14px;padding:10px 16px 12px}
+}
+
+@media (max-width:900px){
+  .ay .q{display:none}.ay[data-step="0"] .q[data-q="0"],.ay[data-step="1"] .q[data-q="1"],.ay[data-step="2"] .q[data-q="2"]{display:flex}
+  .ay .q .bal2{font-size:22px}
+}
+
+/* bottom sheet card */
+.sheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet-card{position:relative;max-height:82dvh;overflow:auto;background:var(--paper);border-top:5px solid var(--ink);box-shadow:0 -6px 0 var(--yel);padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));animation:sheetup .22s ease-out;color:var(--ink)}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.sheet-h .cap{font-size:24px}
+.sheet-b .sd{border:3px solid var(--ink);background:#fff;padding:12px 14px}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.sheet-card{animation:none}}
+@media (min-width:901px){.sheet{justify-content:center;align-items:center}.sheet-card{width:min(560px,92vw);border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}}
+/* phone: day complete fits one screen, CONTINUE always at the bottom */
+@media (max-width:900px){
+  .splash{min-height:0;padding:8px 8px 0;gap:8px}
+  .splash .pnl.slam{min-height:calc(100dvh - 330px)!important}
+  .splash>div{gap:8px!important}
+  .splash .pnl[style*="#d62828"]{min-height:150px!important}
+  .dc-go{position:sticky;bottom:0;z-index:20;background:var(--paper);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;gap:8px!important;border-top:4px solid var(--ink);flex-wrap:nowrap!important}
+  .dc-go .dk{min-height:54px!important;font-size:15px}.dc-go #go-home{font-size:22px!important}
+}
+@media (max-width:900px){body[data-page=setup] .set-back{display:none}}
+
+/* phone: course map in three tabs, START pinned */
+.map-tabs{display:none}
+@media (max-width:900px){
+  .map-tabs{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);margin:4px 0 12px;background:#fff}
+  .map-tabs button{min-height:44px;border:0;border-right:3px solid var(--ink);background:#fff;font-family:Bangers,sans-serif;letter-spacing:.05em;font-size:17px;color:var(--ink);cursor:pointer}
+  .map-tabs button:last-child{border-right:0}.map-tabs button[aria-selected=true]{background:var(--yel)}
+  .map-grid [data-mtab]{display:none}
+  .map-grid[data-mtab-on=ch] [data-mtab=ch],.map-grid[data-mtab-on=route] [data-mtab=route],.map-grid[data-mtab-on=you] [data-mtab=you]{display:block}
+  .map-grid[data-mtab-on=ch] .map-h[data-mtab=ch]{display:flex}.map-grid[data-mtab-on=route] .sec-h[data-mtab=route]{display:flex}
+  .map-grid[data-mtab-on=route] .chaps[data-mtab=route]{display:grid}
+  .map-grid[data-mtab-on=ch] .lsns[data-mtab=ch]{display:flex}
+  .map-hi{padding:12px 16px}.map-hi h1{font-size:30px!important}.map-hi p{font-size:15px!important;margin:0!important}
+}
+
+/* phone: phrase bank = fixed search + filters, compact list, the bin on its own screen */
+.bk-ph{display:none}
+@media (max-width:900px){
+  .bk-wrap{padding-top:0!important}
+  .bk-ph{display:block;position:sticky;top:0;z-index:6;background:var(--paper);padding:10px 0 8px;margin:0 -2px;border-bottom:3px solid var(--ink)}
+  .bk-ph-t{display:flex;align-items:center;gap:10px}.bk-ph-t .bk-binb{margin-left:auto;min-height:34px;font-size:14px;display:inline-flex;align-items:center;gap:4px}.bk-ph-t h1{font-size:34px;line-height:1;margin:0}
+  .bk-ph .bf{margin-top:8px;min-height:42px}
+  .bk-fl{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}.bk-fl .chip{flex:none;min-height:36px;font-size:14px}
+  .bk-binb{background:#111!important;color:#ffd400!important}.bk-binb[aria-pressed=true]{outline:3px solid var(--red)}
+  .bk-wrap>div:nth-of-type(3){margin-top:10px!important;gap:0!important}
+  .bk-wrap section.pn.pad{border:0;box-shadow:none;padding:0;background:transparent}
+  .bk-wrap #bl{margin-top:0!important}
+  .bank-grid{grid-template-columns:1fr;gap:8px}
+  .bank-grid .card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tag tag" "f btn" "b btn";gap:2px 10px;padding:8px 10px;box-shadow:3px 3px 0 var(--ink)}
+  .bank-grid .card>div:nth-child(1){grid-area:tag}.bank-grid .card .f{grid-area:f;font-size:18px}.bank-grid .card .b{grid-area:b}
+  .bank-grid .card>div:last-child{grid-area:btn;margin:0!important;align-self:center}
+  .binbar{display:none}
+  body.bin-on .bk-wrap>div:nth-of-type(3){display:none!important}
+  body.bin-on .binbar{display:block;margin:12px -14px 0;min-height:calc(100dvh - 300px)}
+  .binbar h2{font-size:22px!important}.bin-grid{grid-template-columns:1fr}
+}
+
+/* phone: test yourself compact, START pinned */
+@media (max-width:900px){
+  .ts-t{font-size:36px;line-height:1;margin:4px 0 10px;color:var(--ink)}
+  .ts-wrap>div{display:flex!important;flex-direction:column;gap:10px!important}.ts-wrap>div>div{gap:10px!important}
+  .ts-wrap section.pn.pad{padding:10px 12px}
+  .ts-wrap section.pn.pad h2{font-size:21px!important}
+  .ts-wrap section.pn.pad .cap[style*="width:40px"]{width:28px!important;height:28px!important;font-size:17px!important}
+  .ts-wrap .diff{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-top:8px!important}
+  .ts-wrap .diff button{font-size:0!important;padding:8px 4px!important;min-height:44px;text-align:center}
+  .ts-wrap .diff button .cap{font-size:18px!important;display:block}
+  .ts-wrap [data-n]{min-height:38px}
+  .ts-wrap .ck{font-size:16px}
+  .ts-sum{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;position:sticky;bottom:0;z-index:5}
+  .ts-sum>*:not(.ts-go){display:none!important}
+  .ts-go{background:var(--paper);padding:10px 0 12px;box-shadow:0 -10px 12px -8px rgba(0,0,0,.12)}.ts-go .bt{width:100%;font-size:22px}
+}
+
+/* phone: collection = 3 per row, details in a pop-up card */
+@media (max-width:900px){
+  .coll-head{padding:12px 14px}.coll-head .lang{font-size:40px!important}.coll-head p{font-size:15px!important;margin:0}
+  .coll-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:12px!important}
+  .coll-grid .card{min-height:92px!important;padding:6px 7px;gap:3px;display:flex!important;box-shadow:2px 2px 0 var(--ink)}
+  .coll-grid .card .cap{font-size:14px!important;word-break:break-word}.coll-grid .card .small{font-size:10.5px;line-height:1.2}
+  .sheet-b #cdet{border:0;box-shadow:none;padding:0;margin:0!important;background:transparent}.sheet-b #cdet h2{font-size:28px!important}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -446,6 +592,13 @@ body[data-mode=focus] .top{display:none}
   <button class="bt menu-b" id="menu-b" aria-haspopup="dialog">MENU</button>
 </header>
 <main id="app"></main>
+<nav class="tabbar" aria-label="App">
+  <button data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>HOME</span></button>
+  <button data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0zM12 5.5V19"/></svg><span>LEARN</span></button>
+  <button data-tab="talk" class="tb-talk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>TALK</span></button>
+  <button data-tab="bank"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="13" height="14" rx="1.5"/><path d="M8 3h11.5a.5.5 0 0 1 .5.5V17"/></svg><span>PHRASES</span></button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>MORE</span></button>
+</nav>
 
 <script>
 {
@@ -999,10 +1152,21 @@ setInterval(()=>{
   el.innerHTML=`${ICN.spk(14,"#111")}<span class="vr-l">VOICES </span>${ok}/${all}`;el.title="Today's audio being prepared by Gemini";
 },800);
 
+/* a card that slides up from the bottom (phone): mission, how-to, story quiz */
+function sheet(title,html,onClose){
+  const old=document.querySelector(".sheet");if(old)old.remove();
+  const d=document.createElement("div");d.className="sheet";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label",title);
+  d.innerHTML=`<div class="sheet-bg" data-x></div><div class="sheet-card"><div class="sheet-h"><b class="cap">${esc(title)}</b><button class="xb" data-x>CLOSE</button></div><div class="sheet-b"></div></div>`;
+  const b=d.querySelector(".sheet-b");if(typeof html==="string")b.innerHTML=html;else if(html)b.appendChild(html);
+  document.body.appendChild(d);const close=()=>{d.remove();onClose&&onClose()};
+  d.querySelectorAll("[data-x]").forEach(x=>x.onclick=close);d.onkeydown=e=>{if(e.key==="Escape")close()};d.querySelector(".sheet-h .xb").focus();
+  return {body:b,close};
+}
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
-  document.body.dataset.mode="page";document.body.dataset.page=active||"";
+  document.body.dataset.mode="page";document.body.dataset.page=active||"";delete document.body.dataset.setsec;document.body.classList.remove("bin-on");
   $$(".nav .bt").forEach(b=>{if(b.dataset.go===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const c=course();$("#iss").textContent=c?`ISSUE #${(c.sessions||0)+1}`:"ISSUE #1";
   window.scrollTo(0,0);
@@ -1137,19 +1301,19 @@ function collBox(){
       <div class="meter" style="margin-top:10px;max-width:420px"><i style="width:${Math.max(1,n/CATCH_TOTAL*100)}%;background:var(--lc)"></i></div></div>
     <button class="bt b" id="h-coll">SEE ALL →</button></div>`}
 function newCourse(){
-  stopAll();theme();shell("");
+  stopAll();theme();shell("new");
   let pick=LANGS.find(l=>!S.courses[l.n])?.n||"French",lvl=0;
   const LV=[[0,"Complete beginner","Start from zero"],[0.25,"I know the basics","Greetings, numbers"],[0.5,"I can get by","Simple chats"],[0.75,"Intermediate","Real conversations"]];
   app.innerHTML=`<div class="wrap">
-  <section class="pn cover dots" style="min-height:0;gap:10px"><span class="tag">NEW LANGUAGE</span><h1 class="lang" style="font-size:clamp(56px,9vw,120px)">PICK YOUR LANGUAGE!</h1><p style="font-size:19px">Each language keeps its own progress and its own streak.</p></section>
+  <section class="pn cover dots nc-head" style="min-height:0;gap:10px"><span class="tag">NEW LANGUAGE</span><h1 class="lang" style="font-size:clamp(56px,9vw,120px)">PICK YOUR LANGUAGE!</h1><p style="font-size:19px">Each language keeps its own progress and its own streak.</p></section>
   <div class="tiles" style="margin-top:22px" role="radiogroup" aria-label="Language">${LANGS.map(l=>`<button class="tile lc ${l.n===pick?"sel":""}" role="radio" aria-checked="${l.n===pick}" data-l="${esc(l.n)}" style="background:${l.col}" ${S.courses[l.n]?"disabled":""}><span class="nat" style="${natFont(l.n)}">${esc(l.nat)}</span><span class="small">${esc(l.n)}${S.courses[l.n]?" · started":""} · ${COURSE_DAYS[l.g]} lesson days</span></button>`).join("")}
     <button class="tile add" role="radio" aria-checked="false" data-l="__other"><span class="nat cap">+ OTHER</span><span class="small">Any language</span></button></div>
   <div id="other" hidden class="pn pad" style="margin-top:18px"><label class="l" for="o-n">Language name</label><input id="o-n" placeholder="e.g. Swahili"><label class="l" for="o-c">Speech code</label><input id="o-c" placeholder="e.g. sw-KE"></div>
-  <section class="pn pad" style="margin-top:22px"><h2 style="font-size:28px">Next: Gemini gets to know you</h2>
-    <p style="font-size:17px;margin:6px 0 10px">A 1-minute "about you", a short level test with your tutor, then Gemini writes your own course map.</p>
+  <section class="pn pad nc-next" style="margin-top:22px"><h2 style="font-size:28px">Next: Gemini gets to know you</h2>
+    <p class="lap-only" style="font-size:17px;margin:6px 0 10px">A 1-minute "about you", a short level test with your tutor, then Gemini writes your own course map.</p>
     <label class="l" for="nc-exp">Explain things to me in</label><input id="nc-exp" value="English">
     <p class="err" id="nc-err" style="margin-top:10px"></p>
-    <button class="bt r big" id="nc-go" style="margin-top:10px">GET STARTED →</button></section></div>`;
+    <div class="pin-b"><button class="bt r big" id="nc-go" style="margin-top:10px">GET STARTED →</button></div></section></div>`;
   $$("[data-l]").forEach(b=>b.onclick=()=>{pick=b.dataset.l;if(pick!=="__other")theme(pick);$$(".tile").forEach(t=>{t.classList.toggle("sel",t===b);t.setAttribute("aria-checked",t===b)});$("#other").hidden=pick!=="__other"});
   $("#nc-go").onclick=()=>{
     let name=pick,code=langInfo(pick).c;
@@ -1163,21 +1327,26 @@ function newCourse(){
 }
 
 /* ---------- settings ---------- */
-function settings(first){
-  stopAll();shell("settings");
+function settings(first,setSec){
+  stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
-  app.innerHTML=`<div class="wrap" style="max-width:1100px">
-  <section class="pn cover dots" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(52px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
+  const secs=[["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["danger","Danger zone","Start a language again, delete a course"]];
+  const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
+  app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
+  <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
   ${first?`<p style="font-size:19px">Your tutor runs on Google's Gemini. Get a free key, paste it below, done.</p>`:""}</section>
+  ${first?"":`<nav class="set-list ph-only" aria-label="Settings sections">${secs.filter(x=>x[0]!=="about"||c).map(x=>`<button class="set-li" data-setgo="${x[0]}"><b class="cap">${x[1]}</b><span>${x[2]}</span><i aria-hidden="true">›</i></button>`).join("")}</nav>`}
   ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
-  <section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Your tutor</h2>
+  <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
     <p class="small mute" style="margin-top:6px">Saved only in this browser on this device.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
+    <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
     <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||"gemini-flash-latest")}</option></select>
     <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||"")}</option></select>
-    <p class="small mute" style="margin-top:6px">Tutor won't connect? Pick another voice model here: free access varies by model.</p>
-    <h2 style="font-size:24px;margin-top:22px">Sound check</h2>
+    <p class="small mute" style="margin-top:6px">Tutor won't connect? Pick another voice model here: free access varies by model.</p></${first?"details":"div"}></section>
+  <section class="pn pad set-sec" data-sec="sound" style="margin-top:22px">${back}<${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): VOICE &amp; SOUND</summary>':""}
+    <h2 style="font-size:24px">Sound check</h2>
     <p class="small" style="margin:4px 0 8px">Can't hear anything? Tap this and listen: it plays 3 test sounds and shows what your device allows.</p>
     <button class="bt y" id="s-snd">TEST SOUND</button><div id="s-sndout" class="sc-out" role="status" aria-live="polite"></div>
     <h2 style="font-size:24px;margin-top:22px">Pronunciation</h2>
@@ -1185,17 +1354,32 @@ function settings(first){
       <button role="radio" data-vo="gemini" aria-checked="${st.voice!=="device"}"><span class="cap">GEMINI VOICE</span>Natural native pronunciation in every language. Each phrase loads once, then plays instantly.</button>
       <button role="radio" data-vo="device" aria-checked="${st.voice==="device"}"><span class="cap">THIS DEVICE'S VOICE</span>Instant and works offline, but sounds poor for some languages.</button></div>
     <label class="l" for="s-tts">Gemini pronunciation model</label><select id="s-tts"><option value="${esc(st.ttsModel||"")}">${esc(st.ttsModel||"Use the voice tutor model")}</option></select>
-    <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label>
-    <button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></section>
-  ${first?"":`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
-  <section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Backup</h2><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div>
-    <h2 style="font-size:24px;margin-top:22px;color:var(--red)">Danger zone</h2>
+    <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label></${first?"details":"div"}></section>
+  <div class="pin-b set-save"><button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></div>
+  ${first?"":`<section class="pn pad set-sec" data-sec="look" style="margin-top:22px">${back}<h2 style="font-size:26px">Look</h2>
+    <p class="small" style="margin-top:6px">Full colour, or black &amp; white like the first comics.</p>
+    <div class="diff" role="radiogroup" aria-label="Look" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button role="radio" data-look="color" aria-checked="${!st.bw}"><span class="cap">COLOUR</span>Every language in its own colour.</button>
+      <button role="radio" data-look="bw" aria-checked="${!!st.bw}"><span class="cap">BLACK &amp; WHITE</span>Ink on paper, halftone dots.</button></div></section>
+  ${c?`<section class="pn pad set-sec" data-sec="about" style="margin-top:22px">${back}<h2 style="font-size:26px">About you</h2>
+    <p class="small" style="margin-top:6px">Why you're learning ${esc(c.lang)}, your interests and your time. Gemini uses them for your stories, chats and plan.</p>
+    <button class="bt y" id="s-about" style="margin-top:12px">EDIT ABOUT YOU →</button></section>`:""}
+  <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
+  <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div></section>
+  <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
     <p class="small" style="margin-top:8px"><b>Start from the beginning:</b> your progress, streak, story and course map are cleared, so you can redo the level test and get a new plan. Your phrase bank, bin, catchphrase collection and "about you" answers stay.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" data-rs="${esc(n)}">START ${esc(n.toUpperCase())} AGAIN</button>`).join("")}</div>
     <p class="small" style="margin-top:14px"><b>Delete a course:</b> everything for that language is removed, phrase bank included.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" style="color:#b01818" data-del="${esc(n)}">DELETE ${esc(n.toUpperCase())}</button>`).join("")||'<span class="small mute">No courses yet.</span>'}</div><p id="s-confirm" class="err" style="margin-top:8px"></p></section>`}
   </div>`;
+  // phone: settings is a list; each section opens on its own screen
+  const openSec=k=>{if(k)document.body.dataset.setsec=k;else delete document.body.dataset.setsec;$("#app").scrollTop=0};
+  openSec(first?"":(typeof setSec==="string"?setSec:""));
+  $$("[data-setgo]").forEach(b=>b.onclick=()=>openSec(b.dataset.setgo));
+  $$("[data-setback]").forEach(b=>b.onclick=()=>openSec(""));
+  $$("[data-look]").forEach(b=>b.onclick=()=>{S.settings.bw=b.dataset.look==="bw";save();applyBW();$$("[data-look]").forEach(x=>x.setAttribute("aria-checked",x===b))});
+  if($("#s-about"))$("#s-about").onclick=()=>aboutYou(c,()=>settings(false,"about"),{edit:true});
   const fill=models=>{
     const lv=models.filter(m=>(m.supportedGenerationMethods||[]).includes("bidiGenerateContent")).map(m=>m.name.replace("models/",""));
     const tx=models.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini/.test(m.name)&&!/live|tts|image|embed|native-audio|robotics|computer/.test(m.name)).map(m=>m.name.replace("models/",""));
@@ -1421,10 +1605,11 @@ function stepStory(c,s){
         <div style="flex:1;min-width:120px"><div class="meter"><i id="pm" style="width:0;background:#d62828"></i></div></div>
         <button class="chip" id="spd" aria-pressed="${!!S.settings.slow}">SLOWER</button>
         <button class="chip" id="tr" aria-pressed="false">ENGLISH: OFF</button>
+        ${quiz.length?`<button class="chip ph-only" id="qzb">QUIZ · ${quiz.length} QUESTIONS</button>`:""}
       </div>
       <div class="small mute">Tap a line to play the story from there. Point at an underlined word to see what it means; click it to hear it. Space bar: play / pause.</div>
     </section>
-    <aside class="side"><div class="sd" id="qz"></div></aside>`,{next:"NEXT: SHADOW →",center:`<button class="ctr" id="all" aria-label="Play the whole story">${ICN.play(26,"#fff")}<span>PLAY</span></button>`});
+    <aside class="side lap-only" id="qzside"><div class="sd" id="qz"></div></aside>`,{next:"NEXT: SHADOW →",center:`<button class="ctr" id="all" aria-label="Play the whole story">${ICN.play(26,"#fff")}<span>PLAY</span></button>`});
     const lines=$$(".ln");let pos=0,cur=-1;
     const hi=i=>{lines.forEach((el,j)=>el.classList.toggle("now",j===i));$("#pm").style.width=(i<0?0:Math.round(100*(i+1)/lines.length))+"%"};
     const cast=storyCast(L);
@@ -1435,7 +1620,7 @@ function stepStory(c,s){
     // play from line i to the end of the story
     const playFrom=i=>{stopVoice();playing=true;$("#all").innerHTML=`${ICN.stop(22)}<span>PAUSE</span>`;$("#all").setAttribute("aria-label","Pause the story");const v=view;
       const go=i=>{if(!playing||v!==view)return;
-        if(i>=st.lines.length){playing=false;pos=0;cur=-1;if(v===view){hi(-1);playIcon()}return}
+        if(i>=st.lines.length){playing=false;pos=0;cur=-1;if(v===view){hi(-1);playIcon();if(phone()&&quiz.length&&qi<quiz.length)openQuiz()}return}
         cur=i;hi(i);lines[i].scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"});
         speak(stripSpeaker(st.lines[i].t),c.code,()=>{if(!playing||v!==view)return;setTimeout(()=>go(i+1),st.lines[i+1]&&split(st.lines[i+1].t)[0]!==split(st.lines[i].t)[0]?420:220)},undefined,who(i))};
       go(i)};
@@ -1464,6 +1649,8 @@ function stepStory(c,s){
     $("#spd").onclick=()=>{S.settings.slow=!S.settings.slow;save();$("#spd").setAttribute("aria-pressed",S.settings.slow)};
     // get every line ready now, so lines follow each other without waiting
     st.lines.forEach((l,i)=>getClip(stripSpeaker(l.t),c.lang,0,who(i)).catch(()=>{}));
+    const openQuiz=()=>{const q=$("#qz");if(!q)return;const sh=sheet("Did you get it?",q,()=>{const side=$("#qzside");if(side&&q)side.appendChild(q)})};
+    if($("#qzb"))$("#qzb").onclick=openQuiz;
     const drawQ=()=>{
       if(!quiz.length){$("#qz").innerHTML=`<h3>Listen twice</h3><p class="small">Play the story once with English off, then once with it on.</p>`;return}
       if(qi>=quiz.length){s.st.quiz=[score,quiz.length];save();$("#qz").innerHTML=`<h3>Did you get it?</h3><div class="cap" style="font-size:54px;line-height:1;margin-top:8px">${score}/${quiz.length}</div><p class="small">${score===quiz.length?"Every question right!":"Tap the lines again to check the ones you missed."}</p>`;return}
@@ -1499,7 +1686,7 @@ function stepShadow(c,s){
         </div>
         <p class="err small" id="msg" role="status"></p>
       </section>
-      <aside class="side"><div class="sd"><h3>Three steps</h3><ol style="margin:8px 0 0;padding-left:20px;font-size:16px;line-height:1.55"><li>Listen to the tutor.</li><li>Record yourself speaking along.</li><li>Play both and compare the rhythm.</li></ol></div>
+      <aside class="side lap-only"><div class="sd"><h3>Three steps</h3><ol style="margin:8px 0 0;padding-left:20px;font-size:16px;line-height:1.55"><li>Listen to the tutor.</li><li>Record yourself speaking along.</li><li>Play both and compare the rhythm.</li></ol></div>
         <div class="sd" style="background:#ffd400"><h3>Tip</h3><div class="small" style="margin-top:4px">Copy the melody, not just the words. Say it fast where the tutor is fast, slow where they slow down.</div></div>
         <div class="sd"><div style="display:flex;justify-content:space-between"><span>Tries on this line</span><b>${tries[k]||0}</b></div><div style="display:flex;justify-content:space-between"><span>Lines done</span><b>${Object.keys(clips).length} of ${lines.length}</b></div></div></aside>`,{
         center:`<button class="ctr" id="rec" aria-label="Record">${ICN.mic(30)}<span style="font-size:20px">REC</span></button>`,
@@ -1538,15 +1725,16 @@ function speakView(c,o){
     <section class="big dots" style="justify-content:flex-start">
       <div class="kick">${esc(o.kicker)}</div>
       <div class="chat" id="chat" aria-live="polite"><p class="mute">Press TALK! and the tutor starts. Make mistakes, that's the point.</p></div>
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto"><button class="bt" id="nope" style="font-size:16px;min-height:40px;padding:4px 14px" disabled>THAT'S NOT WHAT I SAID</button><div class="small" id="st" role="status"></div></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto"><button class="bt" id="nope" style="font-size:16px;min-height:40px;padding:4px 14px" disabled>THAT'S NOT WHAT I SAID</button>${o.mission?`<button class="bt ph-only" id="mis" style="font-size:16px;min-height:40px;padding:4px 14px">ⓘ MISSION</button>`:""}<div class="small" id="st" role="status"></div></div>
     </section>
     <aside class="side">
-      ${o.side||`<div class="sd" id="fixes" style="background:#ffd400"><h3>Side notes</h3><div class="small" style="margin-top:4px">Your corrections show up here when you finish.</div></div>`}
-      ${o.mission||""}
-      <div class="sd"><div style="display:flex;justify-content:space-between;align-items:center"><span>Time talking</span><b class="cap" id="tm" style="font-size:26px">00:00</b></div>
+      ${o.side?`<div class="lap-only" style="display:contents">${o.side}</div>`:`<div class="sd lap-only" id="fixes" style="background:#ffd400"><h3>Side notes</h3><div class="small" style="margin-top:4px">Your corrections show up here when you finish.</div></div>`}
+      ${o.mission?`<div class="lap-only" style="display:contents">${o.mission}</div>`:""}
+      <div class="sd lap-only"><div style="display:flex;justify-content:space-between;align-items:center"><span>Time talking</span><b class="cap" id="tm" style="font-size:26px">00:00</b></div>
         <div class="meter" style="margin-top:8px"><i id="tmb" style="width:0;background:#d62828"></i></div><div class="small" style="margin-top:6px">${o.endNote||"Up to 10 minutes"}</div></div>
     </aside>`,`<button class="ctr" id="mic" aria-label="Start talking">${ICN.mic(28)}<span>TALK!</span></button>`);
     $("#mic").onclick=toggle;$("#nx").onclick=finish;
+    if($("#mis"))$("#mis").onclick=()=>sheet("Your mission",o.mission);
     $("#nope").onclick=()=>{if(!live||live.stopped)return;live.send({clientContent:{turns:[{role:"user",parts:[{text:"(Note from the app: the learner says you misheard their last sentence. Don't guess. Kindly ask them to say it again, a little slower, in "+c.lang+". Keep it short.)"}]}],turnComplete:true}});status("Asked the tutor to listen again.")};
     timer=setInterval(()=>{if(v!==view)return clearInterval(timer);const m=o.minutes()+(live&&!live.stopped?live.minutes():0);const sec=Math.round(m*60);
       const tm=$("#tm");if(tm){tm.textContent=pad(Math.floor(sec/60))+":"+pad(sec%60);$("#tmb").style.width=Math.min(100,m*100/(o.goalMin||10))+"%"}},1000);
@@ -1567,7 +1755,7 @@ function speakView(c,o){
     if(live&&!live.stopped){live.stop()}keep(live);live=null;idle();
     const transcript=all.map(l=>(l.role==="you"?"Learner: ":"Tutor: ")+l.text).join("\n");
     if(!transcript.trim())return o.done();
-    $("#nx").disabled=true;$("#fixes").innerHTML=`<h3>Side notes</h3><div class="small">Collecting your corrections…</div>`;
+    $("#nx").disabled=true;$("#fixes").classList.remove("lap-only");$("#fixes").innerHTML=`<h3>Side notes</h3><div class="small">Collecting your corrections…</div>`;
     try{
       const j=await gen(`Here is a ${c.lang} practice conversation between a learner and a tutor (learner speech came from automatic transcription, so ignore obvious transcription noise and accent spelling). Explanation language: ${c.explain}.
 ${transcript}
@@ -1697,7 +1885,7 @@ function dayComplete(c,s){
       </section>
     </div>
   </div>
-  <div style="display:flex;gap:20px;padding:0 20px 20px;flex-wrap:wrap">
+  <div class="dc-go" style="display:flex;gap:20px;padding:0 20px 20px;flex-wrap:wrap">
     <button class="dk y" id="go-home" style="flex:1;font-size:32px;min-height:72px">CONTINUE →</button>
     <button class="dk" id="go-test" style="min-height:72px">QUICK TEST</button>
     <button class="dk" id="go-coll" style="min-height:72px;background:#1f3cff;color:#fff">MY COLLECTION</button>
@@ -1709,13 +1897,13 @@ function dayComplete(c,s){
 
 /* ---------- the catchphrase collection ---------- */
 function collection(){
-  stopAll();shell("");const c=course();theme(c&&c.lang);
+  stopAll();shell("collection");const c=course();theme(c&&c.lang);
   const items=S.cp.items,n=collectedCount(),st=c?liveStreak(c):0;
   const next=[1,2,3,4].map(k=>st+k);
   app.innerHTML=`<div class="wrap">
-  <section class="pn cover dots" style="min-height:0;gap:10px;background-color:#d62828"><span class="tag">YOUR COLLECTION</span><h1 class="lang" style="font-size:clamp(52px,8vw,110px)">CATCHPHRASES!</h1>
+  <section class="pn cover dots coll-head" style="min-height:0;gap:10px;background-color:#d62828"><span class="tag">YOUR COLLECTION</span><h1 class="lang" style="font-size:clamp(52px,8vw,110px)">CATCHPHRASES!</h1>
     <p style="font-size:19px">One real comic catchphrase for every streak day. <b>${n} of ${CATCH_TOTAL}</b> collected, shared across all your languages.</p></section>
-  <div class="bank-grid" style="margin-top:22px">
+  <div class="bank-grid coll-grid" style="margin-top:22px">
     ${items.slice().reverse().map(x=>`<button class="card ${x.gold?"gold":""}" data-ci="${x.i}" style="min-height:110px"><span class="cap" style="font-size:22px;line-height:1.05;color:${x.gold?"#111":"#b01818"}">${esc(CATCH[x.i][0])}</span><span class="small">${esc(CATCH[x.i][1])}${x.gold?" · GOLD EDITION":""} · ${esc(x.date)}</span></button>`).join("")}
     ${next.map(d=>`<div class="card" style="border-style:dashed;background:#fff8e6;align-items:center;justify-content:center;min-height:110px;cursor:default">${ICN.lock(20)}<span class="small">Streak day ${d}</span></div>`).join("")}
     ${Object.keys(GOLD_DAYS).map(d=>`<div class="card gold" style="border-style:dashed;align-items:center;justify-content:center;min-height:110px;cursor:default">${ICN.lock(20)}<span class="cap" style="font-size:16px">DAY ${d} · GOLD EDITION</span></div>`).join("")}
@@ -1725,7 +1913,7 @@ function collection(){
     const i=Number(b.dataset.ci),d=$("#cdet");d.hidden=false;
     const langs=Object.keys(S.courses).filter(l=>l!=="English");
     d.innerHTML=`<h2 style="font-size:34px;color:#b01818">${esc(CATCH[i][0])}</h2><div class="small">— ${esc(CATCH[i][1])}</div><div id="ctr" style="margin-top:12px;display:flex;flex-direction:column;gap:8px">${langs.map(l=>`<div><b class="cap" style="font-size:18px">${esc(langInfo(l).nat.toUpperCase())}:</b> <span class="tl" data-tl="${esc(l)}">…</span></div>`).join("")}</div>`;
-    d.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
+    if(phone()){const home_=d.parentNode;sheet("Catchphrase",d,()=>{d.hidden=true;home_&&home_.appendChild(d)})}else d.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
     for(const l of langs){try{const t=await translateCatch(i,l);const el=d.querySelector(`[data-tl="${CSS.escape(l)}"]`);if(el)el.textContent="« "+t+" »"}catch(e){}}
   });
 }
@@ -1736,12 +1924,16 @@ function bankView(){
   c.bin=c.bin||[];purgeBin(c);save();
   let filter="all",q="",sel=null;
   const weak=c.bank.filter(x=>strength(x)<=2).length;
-  app.innerHTML=`<div class="wrap">
-  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><h1 style="font-size:clamp(44px,6vw,64px);line-height:1">PHRASE BANK</h1><span>${c.bank.length} phrases · ${weak} weak</span>
-    <input type="search" id="bf" placeholder="Search phrases" aria-label="Search phrases" style="margin-left:auto;max-width:300px"></div>
+  const FL=[["all","ALL"],["weak","WEAK FIRST"],["talk","FROM TALKS"],["new","NEW TODAY"]];
+  app.innerHTML=`<div class="wrap bk-wrap">
+  <div class="bk-ph ph-only"><div class="bk-ph-t"><h1 class="cap">PHRASE BANK</h1><span class="small">${c.bank.length} phrases · ${weak} weak</span><button class="chip bk-binb" id="binb" aria-pressed="false">${ICN.bin(16,"#ffd400")} BIN (${c.bin.length})</button></div>
+    <input type="search" class="bf" placeholder="Search phrases" aria-label="Search phrases">
+    <div class="bk-fl" role="group" aria-label="Filter">${FL.map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==="all"}">${n}</button>`).join("")}</div></div>
+  <div class="lap-only" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><h1 style="font-size:clamp(44px,6vw,64px);line-height:1">PHRASE BANK</h1><span>${c.bank.length} phrases · ${weak} weak</span>
+    <input type="search" id="bf" class="bf" placeholder="Search phrases" aria-label="Search phrases" style="margin-left:auto;max-width:300px"></div>
   <div style="display:grid;grid-template-columns:minmax(0,1fr) ${phone()?"":"400px"};gap:24px;margin-top:18px">
     <section class="pn pad">
-      <div style="display:flex;gap:8px;flex-wrap:wrap" role="group" aria-label="Filter">${[["all","ALL"],["weak","WEAK FIRST"],["talk","FROM TALKS"],["new","NEW TODAY"]].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==="all"}">${n}</button>`).join("")}</div>
+      <div class="lap-only" style="display:flex;gap:8px;flex-wrap:wrap" role="group" aria-label="Filter">${FL.map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==="all"}">${n}</button>`).join("")}</div>
       <div class="bank-grid" id="bl" style="margin-top:14px"></div>
     </section>
     <section class="pn dots" id="det" style="background-color:var(--lc);color:#fff;padding:24px 28px;display:flex;flex-direction:column;justify-content:center;gap:10px;${phone()?"display:none":""}"></section>
@@ -1770,10 +1962,13 @@ function bankView(){
     $$("#bl [data-sp]").forEach(b=>b.onclick=()=>speak(c.bank.find(x=>x.id===b.dataset.sp).front,c.code));
     $$("#bl [data-del]").forEach(b=>b.onclick=()=>toBin(b.dataset.del));
   };
-  $$("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
-  $("#bf").oninput=e=>{q=e.target.value;draw()};
-  $$("[data-rs]").forEach(b=>b.onclick=()=>{const x=c.bin.find(y=>y.id===b.dataset.rs);c.bin=c.bin.filter(y=>y.id!==x.id);delete x.deleted;c.bank.push(x);save();bankView();toast(`"${esc(x.front)}" is back in your phrase bank`)});
-  $("#empty").onclick=e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent="SURE? CLICK AGAIN";return}c.bin=[];save();bankView()};
+  const binOn=on=>{document.body.classList.toggle("bin-on",on);$("#binb").setAttribute("aria-pressed",on);if(on)$$("[data-f]").forEach(x=>x.setAttribute("aria-pressed",false));$("#app").scrollTop=0};
+  binOn(!!bankView.bin&&phone());bankView.bin=false;
+  $("#binb").onclick=()=>binOn(!document.body.classList.contains("bin-on"));
+  $$("[data-f]").forEach(b=>b.onclick=()=>{binOn(false);filter=b.dataset.f;$$("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===filter));draw()});
+  $$(".bf").forEach(i=>i.oninput=e=>{q=e.target.value;$$(".bf").forEach(x=>{if(x!==e.target)x.value=q});draw()});
+  $$("[data-rs]").forEach(b=>b.onclick=()=>{const x=c.bin.find(y=>y.id===b.dataset.rs);c.bin=c.bin.filter(y=>y.id!==x.id);delete x.deleted;c.bank.push(x);save();bankView.bin=document.body.classList.contains("bin-on");bankView();toast(`"${esc(x.front)}" is back in your phrase bank`)});
+  $("#empty").onclick=e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent="SURE? CLICK AGAIN";return}c.bin=[];save();bankView.bin=document.body.classList.contains("bin-on");bankView()};
   draw();detail(c.bank.length?c.bank[c.bank.length-1]:null);if(c.bank.length)sel=c.bank[c.bank.length-1].id;draw();
 }
 
@@ -1798,12 +1993,12 @@ function testSetup(){
   const shown=Math.min(units,Math.max(open+4,8));
   const draw=()=>{
     const pool=c.bank.filter(x=>{const u=x.unit??0;return u>=from&&u<=to});
-    app.innerHTML=`<div class="wrap">
+    app.innerHTML=`<div class="wrap ts-wrap"><h1 class="cap ph-only ts-t">TEST YOURSELF!</h1>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) ${phone()?"":"380px"};gap:20px">
       <div style="display:flex;flex-direction:column;gap:20px">
         <section class="pn pad"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="cap" style="width:40px;height:40px;border:3px solid #111;background:#111;color:#ffd400;display:grid;place-items:center;font-size:24px">1</span><h2 style="font-size:28px">Which chapters?</h2>
           <div style="margin-left:auto;display:flex;gap:10px;align-items:center;font-size:16px"><label for="tf">From</label><select id="tf" style="width:auto">${Array.from({length:open+1},(_,u)=>`<option value="${u}" ${u===from?"selected":""}>Unit ${u+1}</option>`).join("")}</select><label for="tt">to</label><select id="tt" style="width:auto">${Array.from({length:open+1},(_,u)=>`<option value="${u}" ${u===to?"selected":""}>Unit ${u+1}</option>`).join("")}</select></div></div>
-          <div class="units" style="margin-top:12px">${Array.from({length:shown},(_,u)=>{const lock=u>open,inn=u>=from&&u<=to;return `<button class="unit ${inn?"in":""} ${lock?"lock":""}" data-u="${u}" ${lock?"disabled":""}><span class="cap" style="font-size:20px">UNIT ${u+1}</span><span class="small">${esc(topicOf(c,u).topic)}</span><span class="small">${lock?"Locked":inn?`In this test · ${cnt(u)}`:`${cnt(u)} phrases`}</span></button>`}).join("")}</div></section>
+          <div class="units lap-only" style="margin-top:12px">${Array.from({length:shown},(_,u)=>{const lock=u>open,inn=u>=from&&u<=to;return `<button class="unit ${inn?"in":""} ${lock?"lock":""}" data-u="${u}" ${lock?"disabled":""}><span class="cap" style="font-size:20px">UNIT ${u+1}</span><span class="small">${esc(topicOf(c,u).topic)}</span><span class="small">${lock?"Locked":inn?`In this test · ${cnt(u)}`:`${cnt(u)} phrases`}</span></button>`}).join("")}</div></section>
         <section class="pn pad"><div style="display:flex;align-items:center;gap:12px"><span class="cap" style="width:40px;height:40px;border:3px solid #111;background:#111;color:#ffd400;display:grid;place-items:center;font-size:24px">2</span><h2 style="font-size:28px">How hard?</h2></div>
           <div class="diff" role="radiogroup" aria-label="Difficulty" style="margin-top:12px">${[["EASY","#0a6b44","Pick the right meaning. Hints on."],["MEDIUM","#111","Listen and put words in order. Few hints."],["HARD","#b01818","Write it yourself. No hints."]].map((d,i)=>`<button role="radio" aria-checked="${i===diff}" data-d="${i}"><span class="cap" style="color:${d[1]}">${d[0]}</span>${d[2]}</button>`).join("")}</div></section>
         <div style="display:grid;grid-template-columns:${phone()?"1fr":"1fr 1fr"};gap:20px">
@@ -1814,12 +2009,12 @@ function testSetup(){
             <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px">${[["listen","Listening"],["meaning","Meaning"],["order","Word order"],["write","Write it"]].map(([k,l])=>`<label class="ck"><input type="checkbox" data-ty="${k}" ${types[k]?"checked":""}>${l}</label>`).join("")}</div></section>
         </div>
       </div>
-      <section class="pn dots" style="background-color:#1f3cff;color:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <section class="pn dots ts-sum" style="background-color:#1f3cff;color:#fff;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
         <h1 class="cap" style="font-size:52px;line-height:1;color:#ffd400;text-shadow:4px 4px 0 #111">TEST YOURSELF!</h1>
         <p>Check what you really remember. Nothing here changes your daily plan.</p>
         <div style="background:#fff;color:#111;border:3px solid #111;padding:14px 16px"><div class="cap" style="font-size:18px;color:#b01818">YOUR TEST</div>
           <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:6px"><span>Chapters</span><b>Units ${from+1} to ${to+1}</b><span>Difficulty</span><b>${["Easy","Medium","Hard"][diff]}</b><span>Questions</span><b>${Math.min(n,pool.length)}${pool.length<n?` (only ${pool.length} phrases)`:""}</b><span>Time</span><b>About ${Math.max(1,Math.round(Math.min(n,pool.length)*0.6))} min</b></div></div>
-        <button class="bt y big" id="go" ${pool.length<4?"disabled":""}>START TEST →</button>
+        <div class="ts-go"><button class="bt y big" id="go" ${pool.length<4?"disabled":""}>START TEST · ${Math.min(n,pool.length)} QUESTIONS →</button></div>
         ${pool.length<4?`<p class="small">These units have fewer than 4 phrases. Finish a session first, or pick more units.</p>`:""}
         <div style="margin-top:auto"><div class="cap" style="font-size:20px;color:#ffd400">LAST TESTS</div>
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${last.map(t=>`<div style="display:flex;justify-content:space-between;background:#fff;color:#111;border:3px solid #111;padding:6px 10px"><span>Units ${t.from+1}–${t.to+1} · ${["Easy","Medium","Hard"][t.diff]}</span><b>${t.score}/${t.n}</b></div>`).join("")||'<div class="small">No tests yet.</div>'}</div></div>
@@ -1932,22 +2127,25 @@ function aboutYou(c,after,o={}){
     <div class="mem"><div><span class="tag2">WHY</span> ${esc(p.why.join(" · ")||"–")}</div><div><span class="tag2">LIKES</span> ${esc(p.likes.join(" · ")||"–")}</div>
     <div><span class="tag2">TIME</span> ${esc(p.time||"–")} a day</div>${p.own?`<div><span class="tag2">ALSO</span> ${esc(p.own)}</div>`:""}<div><span class="tag2">LEVEL</span> <span class="mute">${p.level?esc(p.level):"after the test"}</span></div></div>`;
   plainFrame(`ABOUT YOU · ${c.lang.toUpperCase()}`,o.edit?100:15,`
-    <section class="big dots" style="justify-content:flex-start;gap:16px">
-      <div class="kick">Gemini wants to get to know you · 1 minute</div>
-      <div class="q"><div class="bal2">Why are you learning ${esc(c.lang)}?</div>${grp("why",AY_WHY,p.why,"Why you're learning")}</div>
-      <div class="q"><div class="bal2">What are you into? Your stories and chats will be about these.</div>${grp("likes",likes,p.likes,"What you're into")}</div>
-      <div class="q"><div class="bal2">How much time do you have on most days?</div>${grp("time",AY_TIME,[p.time],"Time per day")}</div>
-      <div class="q"><label class="bal2" for="ay-own">Anything else? Say it or type it.</label>
+    <section class="big dots ay" data-step="${o.step||0}" style="justify-content:flex-start;gap:16px">
+      <div class="kick">Gemini wants to get to know you · 1 minute<span class="ph-only ay-n"> · question ${(o.step||0)+1} of 3</span></div>
+      <div class="q" data-q="0"><div class="bal2">Why are you learning ${esc(c.lang)}?</div>${grp("why",AY_WHY,p.why,"Why you're learning")}</div>
+      <div class="q" data-q="1"><div class="bal2">What are you into? Your stories and chats will be about these.</div>${grp("likes",likes,p.likes,"What you're into")}</div>
+      <div class="q" data-q="2"><div class="bal2">How much time do you have on most days?</div>${grp("time",AY_TIME,[p.time],"Time per day")}</div>
+      <div class="q" data-q="2"><label class="bal2" for="ay-own">Anything else? Say it or type it.</label>
         <div style="display:flex;gap:12px;align-items:center;padding-left:18px;flex-wrap:wrap">
           <button class="circ r" id="ay-mic" aria-label="Say it instead of typing">${ICN.mic(22,"#fff")}</button>
           <input id="ay-own" value="${esc(p.own||"")}" placeholder="e.g. I'm going to Paris in June and I love football." style="flex:1;min-width:200px"></div>
         <div class="small" id="ay-st" role="status" style="padding-left:18px"></div></div>
     </section>
-    <aside class="side"><div class="sd" id="ay-mem">${mem()}</div>
+    <aside class="side lap-only"><div class="sd" id="ay-mem">${mem()}</div>
       <div class="sd"><h3>Why we ask</h3><p class="small" style="margin:6px 0 0">Your story characters, the tutor's chats and the words you learn first are picked to fit you. A football fan learns "the match" early.</p></div>
       <div class="sd" style="background:#ffd400"><p class="small" style="margin:0">You can change this any time from your <b>Course map</b>.</p></div></aside>`,
     {right:o.edit?"Edit about you":"Step 1 of 3 · About you",back:o.edit?"← BACK":"SKIP",next:o.edit?"SAVE →":"NEXT: LEVEL TEST →",
-     onBack:()=>{save();after()},onNext:()=>{p.own=$("#ay-own").value.trim();save();after()},onExit:()=>{save();home()}});
+     onBack:()=>{save();if(phone()&&(o.step||0)>0){o.step--;return aboutYou(c,after,o)}after()},
+     onNext:()=>{p.own=$("#ay-own").value.trim();save();if(phone()&&(o.step||0)<2){o.step=(o.step||0)+1;return aboutYou(c,after,o)}after()},onExit:()=>{save();home()}});
+  // phone: one question per screen
+  if(phone()){const k=o.step||0;$("#bk").textContent=k>0?"← BACK":(o.edit?"← BACK":"SKIP");if(k<2)$("#nx").textContent="NEXT →"}
   const refresh=()=>{$("#ay-mem").innerHTML=mem()};
   $$("[data-g]").forEach(b=>b.onclick=()=>{const g=b.dataset.g,x=b.dataset.o;
     if(g==="time"){p.time=x;$$('[data-g="time"]').forEach(t=>{t.classList.toggle("on",t===b);t.setAttribute("aria-pressed",t===b)})}
@@ -2025,7 +2223,7 @@ function ltRun(c,qs){
         <div class="kick">${kick}</div>${body}
         <div class="lt-opts" role="radiogroup" aria-label="Answers">${q.o.map((x,k)=>`<button class="opt ${q.type==="gap"?"tl":""}" role="radio" aria-checked="false" data-k="${k}">${esc(x)}</button>`).join("")}</div>
       </section>
-      <aside class="side"><div class="sd"><h3>Finding your level</h3>
+      <aside class="side lap-only"><div class="sd"><h3>Finding your level</h3>
         <div style="display:flex;gap:6px;margin-top:10px">${LV.map(l=>`<div style="flex:1;text-align:center"><div style="height:16px;border:3px solid #111;background:${l===lvl?"#d62828":LV.indexOf(l)<LV.indexOf(lvl)?"#0a7d4f":"#fff"}"></div><div class="cap" style="font-size:17px">${l}</div></div>`).join("")}</div>
         <p class="small" style="margin:10px 0 0">Now checking <b>${lvl}</b>. It stops when the questions get too hard, so you won't see all 12.</p></div>
         <div class="sd"><h3>The test covers</h3><ul class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li>Listening</li><li>Meaning and grammar</li><li>A 2-minute chat with the tutor</li></ul></div></aside>`,
@@ -2159,7 +2357,7 @@ function chapterTest(c){
       <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bt y big" id="ct-go">START THE TEST →</button><button class="bt big" id="ct-rev">REVIEW FIRST</button></div>
       <p class="err" id="ct-err" role="alert"></p>
     </section>
-    <aside class="side"><div class="sd"><h3>This chapter</h3><ol class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.55">${(ch.lessons||[]).map(x=>`<li>${esc(x.t)}</li>`).join("")}</ol></div>
+    <aside class="side lap-only"><div class="sd"><h3>This chapter</h3><ol class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.55">${(ch.lessons||[]).map(x=>`<li>${esc(x.t)}</li>`).join("")}</ol></div>
       <div class="sd" style="background:#ffd400"><p class="small" style="margin:0">The next chapter unlocks when you pass. Review and free talk stay open.</p></div></aside>`,
     {right:"Pass with "+PASS+"%",back:"← HOME",next:"START THE TEST →",onExit:home,onBack:home});
   const go=async()=>{$("#ct-go").disabled=$("#nx").disabled=true;$("#ct-go").textContent="WRITING YOUR TEST…";$("#ct-err").textContent="";
@@ -2198,7 +2396,7 @@ function ctRun(c,qs){
         <div class="lt-opts" role="radiogroup" aria-label="Answers">${q.o.map((x,k)=>`<button class="opt ${q.type==="gap"||q.type==="reply"?"tl":""}" role="radio" aria-checked="false" data-k="${k}">${esc(x)}</button>`).join("")}</div>
         <p class="small err" id="lt-hint" role="status"></p>
       </section>
-      <aside class="side"><div class="sd"><h3>Question ${i+1} of ${qs.length}</h3><div style="display:flex;gap:4px;margin-top:10px">${qs.map((_,k)=>`<i style="flex:1;height:12px;border:2px solid #111;background:${k<i?"#111":k===i?"#d62828":"#fff"}"></i>`).join("")}</div>
+      <aside class="side lap-only"><div class="sd"><h3>Question ${i+1} of ${qs.length}</h3><div style="display:flex;gap:4px;margin-top:10px">${qs.map((_,k)=>`<i style="flex:1;height:12px;border:2px solid #111;background:${k<i?"#111":k===i?"#d62828":"#fff"}"></i>`).join("")}</div>
         <p class="small" style="margin:10px 0 0">You'll see what you got right at the end.</p></div>
         <div class="sd"><h3>Then</h3><p class="small" style="margin:6px 0 0">A 3-minute chat with your tutor.</p></div></aside>`,
       {right:`Question ${i+1} of ${qs.length}`,back:"I DON'T KNOW",next:"NEXT →",onExit:home,
@@ -2306,7 +2504,7 @@ function ctResult(c,r){
       ${wrong.length?`<details class="pn pad"><summary class="cap" style="font-size:20px;cursor:pointer">See the ${wrong.length} question${wrong.length===1?"":"s"} you missed</summary>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${wrong.map(x=>`<div class="fix" style="margin:0"><div class="tl">${esc(x.text||"")}</div><div class="small">${x.dk?"You didn't know":"You picked: "+esc(x.picked)} · <b>Right: ${esc(x.right)}</b></div></div>`).join("")}</div></details>`:""}
     </section>
-    <aside class="side"><div class="sd"><h3>Well done on</h3><ul class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.55">${(r.j.good||[]).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>Finishing the chapter!</li>"}</ul></div>
+    <aside class="side lap-only"><div class="sd"><h3>Well done on</h3><ul class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.55">${(r.j.good||[]).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>Finishing the chapter!</li>"}</ul></div>
       ${r.passed?`<div class="sd"><h3>Up next</h3><p class="small" style="margin:6px 0 0">Chapter ${m.ch+1} · ${esc((m.chapters[m.ch]||{}).title||"")}</p></div>`
         :`<div class="sd" style="background:#ffd400"><h3>How to pass</h3><p class="small" style="margin:6px 0 0">Do today's review (your weak phrases are in it), have a quick free talk, then try again. Unlimited tries.</p></div>`}</aside>`,
     r.passed?{right:"Chapter "+r.chNo+" done",back:"SEE MY UPDATED MAP",next:`START CHAPTER ${m.ch+1} →`,onExit:home,onBack:()=>mapView(c),onNext:()=>{c.session=null;save();session()}}
@@ -2332,24 +2530,25 @@ function mapView(c,o={}){
   app.innerHTML=`<div class="wrap" id="map-page">
   ${o.first?`<section class="pn pad map-hi" style="background:#ffd400"><div class="cap" style="font-size:20px;color:#d62828">YOUR PLAN IS READY</div>
     <h1 class="cap" style="font-size:clamp(34px,4vw,52px);margin:4px 0">${p.level==="A0"?"STARTING FROM ZERO":"YOU'RE AT "+esc(p.level||"A1")}</h1>
-    <p style="font-size:18px;margin:0 0 12px">${esc(p.levelNote||"")}</p><button class="bt r big" id="mp-start">START LESSON 1 →</button></section>`:""}
-  <div class="map-grid">
+    <p style="font-size:18px;margin:0 0 12px">${esc(p.levelNote||"")}</p><button class="bt r big lap-only" id="mp-start">START LESSON 1 →</button></section>`:""}
+  <div class="map-tabs ph-only" role="tablist" aria-label="Course map">${[["ch","This chapter"],["route","Route"],["you","About you"]].map(([k,t])=>`<button role="tab" data-mt="${k}" aria-selected="${k==="ch"}">${t}</button>`).join("")}</div>
+  <div class="map-grid" data-mtab-on="ch">
     <section style="display:flex;flex-direction:column;gap:12px;min-width:0">
-      <div class="map-h"><div><div class="cap" style="font-size:18px;color:#d62828">YOUR COURSE MAP · ${esc(c.lang.toUpperCase())} · MADE FOR YOU BY GEMINI</div>
+      <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">YOUR COURSE MAP · ${esc(c.lang.toUpperCase())} · MADE FOR YOU BY GEMINI</div>
         <h1 class="cap" style="margin:2px 0 0;font-size:clamp(30px,3.6vw,46px);line-height:1">CHAPTER ${m.ch+1} · ${esc((ch.title||"").toUpperCase())}</h1>${ch.goal?`<div style="font-size:16px;margin-top:4px">${esc(ch.goal)}</div>`:""}</div>
         <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> in this chapter<br>${m.done||0} lesson${(m.done||0)===1?"":"s"} done in total</div></div>
-      ${ls.length?`<div class="lsns">${ls.map(lessonRow).join("")}
+      ${ls.length?`<div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
         <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>Chapter test</b><small>Questions + a 3-minute chat with the tutor · pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
         :`<div class="pn pad">Gemini is planning this chapter… <span class="small">(it takes a few seconds)</span></div>`}
-      <div class="sec-h" style="margin:8px 0 0"><h2>After that · the rough route</h2><span class="small">Gemini fills these in as you go</span></div>
-      <div class="chaps">${rough||'<div class="small">You\'re on the last chapter of the plan.</div>'}</div>
+      <div class="sec-h" data-mtab="route" style="margin:8px 0 0"><h2>After that · the rough route</h2><span class="small">Gemini fills these in as you go</span></div>
+      <div class="chaps" data-mtab="route">${rough||'<div class="small">You\'re on the last chapter of the plan.</div>'}</div>
     </section>
     <aside style="display:flex;flex-direction:column;gap:16px;min-width:0">
-      <div class="pn pad"><h3>Destination</h3><div style="font-size:16px;margin:2px 0 10px">${esc(m.dest||"")}</div>
+      <div class="pn pad" data-mtab="route"><h3>Destination</h3><div style="font-size:16px;margin:2px 0 10px">${esc(m.dest||"")}</div>
         <div style="display:flex;gap:6px">${LV.map(l=>`<div style="flex:1;text-align:center"><div style="height:16px;border:3px solid #111;background:${LV.indexOf(l)<LV.indexOf(lvNow)?"#0a7d4f":l===lvNow?"#ffd400":"#fff"}"></div><div class="cap" style="font-size:17px;margin-top:2px">${l}</div></div>`).join("")}</div>
         <div class="small" style="margin-top:8px">You're here: <b>${esc(lvNow)}</b></div></div>
-      ${last&&last.text?`<div class="pn pad" style="background:#ffd400"><h3>${m.changes.length>1?"Latest change"+(last.after?" · after chapter "+last.after:""):"Why this plan"}</h3><p style="font-size:16px;line-height:1.45;margin:6px 0 0">"${esc(last.text)}"</p><div class="small" style="margin-top:6px">Gemini · ${esc(last.d)}</div></div>`:""}
-      <div class="pn pad"><h3>What Gemini knows about you</h3><div class="mem" style="margin-top:6px">
+      ${last&&last.text?`<div class="pn pad" data-mtab="route" style="background:#ffd400"><h3>${m.changes.length>1?"Latest change"+(last.after?" · after chapter "+last.after:""):"Why this plan"}</h3><p style="font-size:16px;line-height:1.45;margin:6px 0 0">"${esc(last.text)}"</p><div class="small" style="margin-top:6px">Gemini · ${esc(last.d)}</div></div>`:""}
+      <div class="pn pad" data-mtab="you"><h3>What Gemini knows about you</h3><div class="mem" style="margin-top:6px">
         <div><span class="tag2">LIKES</span> ${esc(p.likes.join(" · ")||"–")}</div>
         <div><span class="tag2">KNOWS</span> ${c.bank.length} phrases · ${strongN} strong</div>
         ${p.strong&&p.strong.length?`<div><span class="tag2">STRONG</span> ${esc(p.strong.join(" · "))}</div>`:""}
@@ -2357,7 +2556,11 @@ function mapView(c,o={}){
         <div><span class="tag2">PACE</span> ${((c.sessions||0)/daysIn).toFixed(1)} lessons a day · ${esc(p.time||"")} planned</div></div>
         <button class="lnk" id="mp-edit" style="margin-top:8px">Edit "About you"</button></div>
     </aside>
-  </div></div>`;
+  </div>
+  <div class="pin-b ph-only">${o.first?`<button class="bt r big" id="mp-start2">START LESSON 1 →</button>`:m.testDue?`<button class="bt r big" id="mp-test2">CHAPTER TEST →</button>`:`<button class="bt r big" id="mp-start2">START LESSON ${Math.min(nowI+1,ls.length||CH_LEN)} →</button>`}</div></div>`;
+  $$("[data-mt]").forEach(b=>b.onclick=()=>{$(".map-grid").dataset.mtabOn=b.dataset.mt;$$("[data-mt]").forEach(x=>x.setAttribute("aria-selected",x===b));$("#app").scrollTop=0});
+  if($("#mp-start2"))$("#mp-start2").onclick=()=>{c.session=null;save();session()};
+  if($("#mp-test2"))$("#mp-test2").onclick=()=>chapterTest(c);
   if($("#mp-start"))$("#mp-start").onclick=()=>{c.session=null;save();session()};
   if($("#mp-test"))$("#mp-test").onclick=()=>chapterTest(c);
   $("#mp-edit").onclick=()=>aboutYou(c,()=>mapView(c),{edit:true});
@@ -2369,6 +2572,10 @@ function smartStart(c){aboutYou(c,()=>levelTest(c))}
 /* ---------- start ---------- */
 $$(".nav [data-go]").forEach(b=>b.onclick=()=>GO[b.dataset.go]());
 $("#logo").onclick=home;$("#menu-b").onclick=openMenu;
+// phone tab bar
+function learnNow(){const c=course();if(!c)return newCourse();if(!c.map&&!c.sessions&&!(c.bank||[]).length)return smartStart(c);
+  if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()}
+$$(".tabbar [data-tab]").forEach(b=>b.onclick=()=>({home,learn:learnNow,talk:()=>course()?freeTalk():newCourse(),bank:()=>course()?bankView():newCourse(),more:openMenu})[b.dataset.tab]());
 // pick a pronunciation model for people who set up before it existed
 // …and move to a newer, faster reader model when your key gets one
 if(S.settings.apiKey&&S.settings.voice!=="device")listModels().then(ms=>{const best=ttsModels(ms)[0]||"",cur=S.settings.ttsModel;
