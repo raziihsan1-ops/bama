@@ -389,6 +389,31 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
   .fx-dock{position:static}
 }
 
+/* ---------- halftone dots on panels (the panel style used to wipe them out) ---------- */
+.pn.dots,.cover.dots{background-image:radial-gradient(rgba(0,0,0,.17) 22%,transparent 24%);background-size:9px 9px}
+
+/* ---------- colour / black & white switch ---------- */
+.bwt{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:2px 12px 2px 8px;border:3px solid var(--ink);background:#fff;color:var(--ink);font-family:Bangers,sans-serif;letter-spacing:.06em;font-size:18px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.bwt i{width:22px;height:22px;border:2px solid var(--ink);border-radius:50%;background:linear-gradient(90deg,#111 50%,#fff 50%)}
+.bwt:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
+
+/* ---------- BLACK & WHITE: ink on paper, like the early comics ---------- */
+body.bw{--lc:#111;--yel:#fff;--red:#111;--blue:#111;--green:#111;--paper:#fff}
+body.bw>*{filter:grayscale(1) contrast(1.08)}
+body.bw .dots,body.bw .pn.dots,body.bw .cover.dots{background-image:radial-gradient(rgba(0,0,0,.28) 22%,transparent 24%)}
+body.bw .cover.dots,body.bw .fx .big.dots[style*="--lc"]{background-image:radial-gradient(rgba(255,255,255,.22) 22%,transparent 24%)}
+body.bw .bt.y,body.bw .dk.y{background:#fff;color:#111}
+body.bw .bt.r,body.bw .ctr,body.bw .talkr{background:#111;color:#fff}
+body.bw .ctr{box-shadow:0 0 0 4px #fff,0 0 0 7px #111}
+body.bw .cover .lang{color:#fff;text-shadow:6px 6px 0 #555}
+body.bw .top{background:#fff;border-bottom-color:#111}
+body.bw .logo .cap{color:#111!important;text-shadow:3px 3px 0 #bbb!important}
+@media (max-width:900px){body.bw[data-page=home] .top{background:#111;border-bottom-color:#111}body.bw[data-page=home] .logo .cap{color:#fff!important;text-shadow:3px 3px 0 #555!important}}
+body.bw .cover .talkr{background:#fff;color:#111;border-color:#fff;box-shadow:4px 4px 0 #555}
+body.bw .segs i.n{background:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 6px)!important;border-color:#fff}
+body.bw .segs i.d{background:#fff!important}
+body.bw .cover .talkr svg *{stroke:#111}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -521,6 +546,8 @@ function levelOf(c){const mp=mapPos(c);if(mp&&mp.ch)return (mp.ch.cefr||"A1").re
 function liveStreak(c){if(!c.lastDone)return 0;const g=daysBetween(c.lastDone,today());return g<=1?(c.streak||0):0}
 
 /* ---------- language font (names and text in their own script) ---------- */
+// black & white, like the first comics (switch on the home page)
+function applyBW(){document.body.classList.toggle("bw",!!S.settings.bw)}
 function theme(name){
   const li=name?langInfo(name):null;
   document.documentElement.style.setProperty("--nf",li&&li.f!=="Bangers"?`"${li.f}"`:`"Comic Neue"`);
@@ -960,7 +987,8 @@ function home(){
     <section class="pn cover dots" aria-label="Today's issue">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <span class="tag">ISSUE #${(c.sessions||0)+1} · ${mp?(c.map.testDue?`CHAPTER ${c.map.ch+1} · CHAPTER TEST`:`CHAPTER ${c.map.ch+1} · LESSON ${c.map.ls+1} OF ${(mp.ch.lessons||[]).length||CH_LEN}`):`DAY ${c.unitDay} OF UNIT ${c.unit+1}`}</span>
-        <span class="streakb">${flame(phone()?22:30)}${st}-DAY STREAK</span>
+        <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto"><button class="bwt" id="bw-t" aria-pressed="${!!S.settings.bw}" title="Switch between colour and black &amp; white"><i aria-hidden="true"></i>${S.settings.bw?"COLOUR":"B&amp;W"}</button>
+        <span class="streakb">${flame(phone()?22:30)}${st}-DAY STREAK</span></span>
       </div>
       <div>
         <h1 class="lang" style="${natFont(c.lang)}">${esc(li.nat)}</h1>
@@ -998,7 +1026,8 @@ function home(){
   ${videos(c)}
   </div>`;
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
-  $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
+  $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
+  $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
   $("#free").onclick=freeTalk;$("#h-coll")&&($("#h-coll").onclick=collection);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
   $$("[data-iss='0']").forEach(b=>b.onclick=()=>$("#start").click());
@@ -2259,6 +2288,7 @@ $$(".nav [data-go]").forEach(b=>b.onclick=()=>GO[b.dataset.go]());
 $("#logo").onclick=home;$("#menu-b").onclick=openMenu;
 // pick a pronunciation model for people who set up before it existed
 if(S.settings.apiKey&&S.settings.ttsModel===undefined)listModels().then(ms=>{S.settings.ttsModel=ttsModels(ms)[0]||"";save()}).catch(()=>{});
+applyBW();
 home();
 
 
