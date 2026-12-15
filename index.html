@@ -739,7 +739,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 20:29";
+const BAMA_VERSION="15 Dec 2026 · 22:10";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1610,6 +1610,7 @@ function settings(first,setSec){
   ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
+    <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
     <p class="small mute" style="margin-top:6px">Saved only in this browser on this device.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
     <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
@@ -1672,6 +1673,8 @@ function settings(first,setSec){
   };
   let voice=st.voice||"gemini";
   $$("[data-vo]").forEach(b=>b.onclick=()=>{voice=b.dataset.vo;$$("[data-vo]").forEach(x=>x.setAttribute("aria-checked",x===b))});
+  {let on=false;const show=()=>{const k=cleanKey($("#s-key").value);$("#s-l4v").innerHTML=on?(k?`Your key ends in <b class="tl">…${esc(k.slice(-4))}</b>`:"No key yet"):"";$("#s-last4").textContent=on?"Hide":"Show last 4";$("#s-last4").setAttribute("aria-expanded",on)};
+   $("#s-last4").onclick=()=>{on=!on;show()};$("#s-key").addEventListener("input",()=>{if(on)show()})}
   $("#s-load").onclick=async()=>{
     st.apiKey=cleanKey($("#s-key").value);$("#s-key").value=st.apiKey;
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
