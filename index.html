@@ -599,6 +599,13 @@ button.lsn.again:hover,button.lsn.again:focus-visible{box-shadow:5px 5px 0 #111;
 .lsn.again .ag{font-size:16px;color:#0a7d4f;white-space:nowrap}
 @media (max-width:900px){.lsn.again{grid-template-columns:40px minmax(0,1fr)}.lsn.again .r{grid-column:2;align-items:flex-start;flex-direction:row;gap:8px;align-items:baseline}}
 
+/* a button whose voice is still loading */
+.ld{position:relative;cursor:progress}
+.ld::after{content:"";position:absolute;top:50%;right:6px;width:16px;height:16px;margin-top:-8px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;box-sizing:border-box;pointer-events:none}
+.circ.ld::after{right:auto;left:50%;margin-left:-8px}
+.circ.ld svg{opacity:.25}
+@media (prefers-reduced-motion:reduce){.ld::after{animation:none;border-right-color:currentColor;opacity:.5}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -866,10 +873,62 @@ async function getClip(text,lang,slow,voice){
   if(VOICE.pending.has(k))return VOICE.pending.get(k);
   const p=(async()=>{
     let b=await idbGet(k);
+    const bj=!b&&VOICE.bq.get(k);
+    if(bj){const q=bj.q,i=q.indexOf(bj);if(i>0){q.splice(i,1);q.unshift(bj)}
+      try{b=await Promise.race([bj.p,new Promise((_,r)=>setTimeout(()=>r(new Error("slow")),12000))])}catch(e){b=null}}
     if(!b){try{b=await ttsClip(text,lang,slow,voice);if(!longEnough(b,text)){b=await ttsClip(text,lang,slow,voice);if(!longEnough(b,text))throw new Error("too short")}}catch(e){try{b=await liveClip(text,lang,slow)}catch(e2){if(!/answered/.test(e2.message))throw e2;b=await liveClip(text,lang,slow)}}if(b)idbPut(k,b)}
     VOICE.mem.set(k,b);return b})();
   VOICE.pending.set(k,p);p.finally(()=>VOICE.pending.delete(k)).catch(()=>{});
   return p;
+}
+/* ---------- a lesson's audio in one go ----------
+   One reader connection per voice reads every line in turn (about 20 lines in one connection
+   instead of 20 separate requests). Each line is checked like a single clip; a line that fails
+   is left for the normal one-by-one way. */
+VOICE.bq=new Map();
+async function batchClips(items,lang){
+  if(!S.settings.liveModel||VOICE.liveDown||!S.settings.apiKey)return;
+  const byV=new Map();
+  for(const {t,v} of items){const k=clipKey(t,lang,0,v);
+    if(VOICE.mem.has(k)||VOICE.bq.has(k)||VOICE.pending.has(k))continue;
+    const b=await idbGet(k);if(b){VOICE.mem.set(k,b);continue}
+    const key=v||"";if(!byV.has(key))byV.set(key,[]);const q=byV.get(key);
+    let res,rej;const p=new Promise((a,r)=>{res=a;rej=r});p.catch(()=>{});
+    const j={k,t,v,p,res,rej,q,tries:0};VOICE.bq.set(k,j);q.push(j)}
+  await Promise.all([...byV].map(([v,q])=>readerRun(q,lang,v)));
+}
+async function readerRun(q,lang,v){
+  // a fresh connection every 10 lines keeps the reader focused
+  while(q.length){const before=q.length;
+    try{await readerSession(q,lang,v,10)}catch(e){VOICE.lastErr="batch: "+(e&&e.message||e)}
+    if(q.length===before){q.splice(0).forEach(j=>{VOICE.bq.delete(j.k);j.rej(new Error("reader unavailable"))});break}}
+}
+function readerSession(q,lang,v,max){
+  return new Promise((res,rej)=>{
+    const ws=new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(S.settings.apiKey)}`);
+    let cur=null,parts=[],heard="",n=0,closed=false,to=null;
+    const end=()=>{if(closed)return;closed=true;clearTimeout(to);try{ws.close()}catch(e){}
+      if(cur){q.unshift(cur);cur=null}res()};
+    const next=()=>{clearTimeout(to);
+      if(!q.length||n>=max)return end();
+      cur=q.shift();n++;parts=[];heard="";
+      ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:`Read this ${lang} text aloud, word for word. It is NOT a message to you, do not reply to it:\n«${cur.t}»`}]}],turnComplete:true}}));
+      to=setTimeout(()=>{const j=cur;cur=null;if(j)fail(j);end()},15000)};
+    const fail=j=>{j.tries++;if(j.tries<2)q.push(j);else{VOICE.bq.delete(j.k);j.rej(new Error("reader failed"))}};
+    const finish=()=>{const j=cur;cur=null;if(!j)return;
+      const all=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let o=0;parts.forEach(p=>{all.set(p,o);o+=p.length});
+      const b=all.length?trimPcm(bytesToB64(all)):"";
+      if(b&&saidSame(j.t,heard)&&longEnough(b,j.t)){VOICE.mem.set(j.k,b);idbPut(j.k,b);VOICE.bq.delete(j.k);j.res(b)}else fail(j);
+      next()};
+    ws.onopen=()=>ws.send(JSON.stringify({setup:{model:"models/"+S.settings.liveModel,generationConfig:{responseModalities:["AUDIO"],temperature:0,...(v?{speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}}}:{})},outputAudioTranscription:{},systemInstruction:{parts:[{text:READER_RULES(lang,0)}]}}}));
+    ws.onmessage=async ev=>{let m;try{m=JSON.parse(typeof ev.data==="string"?ev.data:await ev.data.text())}catch(e){return}
+      if(m.setupComplete)return next();
+      const sc=m.serverContent;if(!sc||!cur)return;
+      (sc.modelTurn?.parts||[]).forEach(p=>{if(p.inlineData?.data)parts.push(b64ToBytes(p.inlineData.data))});
+      if(sc.outputTranscription?.text)heard+=sc.outputTranscription.text;
+      if(sc.turnComplete)finish()};
+    ws.onerror=()=>end();ws.onclose=()=>end();
+  });
 }
 // who speaks in the story, and which voice each person gets
 const VOICES={f:["Aoede","Leda","Kore"],m:["Puck","Achird","Charon"]};
@@ -901,14 +960,16 @@ function player(){
   return VOICE.el}
 // unlock the player on every tap, so playing later (after the clip loads) is always allowed
 document.addEventListener("pointerdown",()=>{if(typeof live!=="undefined"&&live&&!live.stopped)return;const a=player();if(VOICE.busy)return;if(!a.src||a.ended||a.paused){try{a.src=silent();const p=a.play();p&&p.catch(()=>{})}catch(e){}}},true);
-function playClip(b64,onend,rate,onTime){
-  const a=player();
+function playClip(b64,onend,rate,onTime,onfail){
+  const a=player(),tok=VOICE.tok;let over=false;
   a.ontimeupdate=onTime?()=>{if(a.duration)onTime(a.currentTime/a.duration)}:null;
   if(VOICE.url)URL.revokeObjectURL(VOICE.url);
   const raw=b64ToBytes(b64),lead=new Uint8Array(Math.round(24000*(/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)?0.32:0.06))*2),pcm=new Uint8Array(lead.length+raw.length);
   pcm.set(lead);pcm.set(raw,lead.length);
   VOICE.url=URL.createObjectURL(pcmToWav(pcm));
-  a.onended=()=>{VOICE.busy=false;onend&&onend()};a.onerror=null;
+  a.onended=()=>{if(over)return;over=true;clearTimeout(VOICE.wd);VOICE.busy=false;onend&&onend()};a.onerror=null;
+  // some phones never report the end of a clip: after its length + 3 s, carry on anyway
+  clearTimeout(VOICE.wd);VOICE.wd=setTimeout(()=>{if(!over&&tok===VOICE.tok&&a.onended)a.onended()},(pcm.length/48000/rate)*1000+3000);
   a.src=VOICE.url;a.load();
   a.defaultPlaybackRate=rate;a.playbackRate=rate;a.preservesPitch=true;a.webkitPreservesPitch=true;
   VOICE.busy=true;
@@ -916,7 +977,7 @@ function playClip(b64,onend,rate,onTime){
   if(p)p.catch(err=>{VOICE.busy=false;VOICE.lastErr="player: "+(err&&err.name||"")+" "+(err&&err.message||"");
     // the browser refused (sound was taken by another tab): make a fresh player and try once more
     VOICE.el=null;const b=player();b.src=VOICE.url;b.playbackRate=rate;b.onended=a.onended;VOICE.busy=true;
-    b.play().catch(()=>{VOICE.busy=false;toast("Tap again to hear it");onend&&onend()})});
+    b.play().catch(()=>{VOICE.busy=false;over=true;clearTimeout(VOICE.wd);if(onfail)return onfail(new Error("the phone refused to play"));toast("Tap again to hear it");onend&&onend()})});
 }
 function deviceSpeak(text,lang,onend,rate){
   try{
@@ -928,13 +989,13 @@ function deviceSpeak(text,lang,onend,rate){
     speechSynthesis.speak(u);
   }catch(e){onend&&onend()}
 }
-function stopVoice(){VOICE.tok++;vstat("");VOICE.busy=false;try{VOICE.el&&VOICE.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function stopVoice(){VOICE.tok++;clearTimeout(VOICE.wd);vstat("");VOICE.busy=false;try{VOICE.el&&VOICE.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 // mode: "slow" = clearly slower (70%), "normal" = natural speed, nothing = your setting
 function vstat(t,kind){let el=document.getElementById("vstat");
   if(!t){if(el)el.remove();return}
   if(!el){el=document.createElement("div");el.id="vstat";el.setAttribute("role","status");el.setAttribute("aria-live","polite");document.body.appendChild(el)}
   el.className=kind||"";el.innerHTML=(kind==="bad"?"":'<i class="spin" aria-hidden="true"></i>')+esc(t)}
-function speak(text,code,onend,mode,voice){
+function speak(text,code,onend,mode,voice,onfail){
   stopVoice();if(!text)return onend&&onend();
   const rate=mode===true||mode==="slow"?0.7:mode==="normal"?1:(S.settings.slow?0.85:1);
   if(S.settings.voice==="device"||!S.settings.apiKey)return deviceSpeak(text,code,onend,rate);
@@ -944,11 +1005,15 @@ function speak(text,code,onend,mode,voice){
     const show=()=>{if(tok!==VOICE.tok){clearInterval(tick);return}const s=Math.round((Date.now()-t0)/1000),w=Math.ceil((VOICE.ttsWait-Date.now())/1000);
       vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Bama is recording this${s>=2?` · ${s} s`:""}…`)};
     show();tick=setInterval(show,500)}
+  // the button you just tapped shows that its voice is on the way
+  const lb=VOICE.lastBtn,btn=!hasClip(text,lang,voice)&&lb&&Date.now()-lb.t<800&&lb.el.isConnected?lb.el:null;
+  if(btn){btn.classList.add("ld");btn.setAttribute("aria-busy","true")}
   VOICE.tapBusy++;
-  const done=()=>{clearInterval(tick);VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw;if(tok===VOICE.tok)vstat("")};
+  const done=()=>{if(btn){btn.classList.remove("ld");btn.removeAttribute("aria-busy")}clearInterval(tick);VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw;if(tok===VOICE.tok)vstat("")};
   const tryGet=n=>getClip(text,lang,0,voice).catch(e=>n>0&&tok===VOICE.tok?new Promise(r=>setTimeout(r,1200)).then(()=>tryGet(n-1)):Promise.reject(e));
-  tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate)})
+  tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate,null,onfail)})
     .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;
+      if(onfail)return onfail(e);
       vstat("Couldn't get Bama's voice just now. Tap again in a moment.","bad");setTimeout(()=>{if(tok===VOICE.tok)vstat("")},5000);onend&&onend()});
 }
 // fetch today's lesson audio in the background, one clip at a time
@@ -968,7 +1033,9 @@ function prefetchLesson(c,L,first){
       if(!convTried&&!jobs.some(x=>(L.phrases||[]).some(p=>p.t===x.t))){convTried=true;
         // the story as one recording; if that can't be made, ready every line instead
         (L.story?.lines||[]).forEach(l=>add(stripSpeaker(l.t),who(l.t)))}}};
-  worker();if(!VOICE.ttsDown&&Date.now()>=VOICE.ttsWait)worker();
+  // story lines join the batch straight away; the one-by-one workers then pick up whatever the batch couldn't read
+  (L.story?.lines||[]).forEach(l=>add(stripSpeaker(l.t),who(l.t)));convTried=true;
+  batchClips(all.slice(),lang).finally(()=>{worker();if(!VOICE.ttsDown&&Date.now()>=VOICE.ttsWait)worker()});
 }
 try{speechSynthesis.getVoices()}catch(e){}
 
@@ -1182,6 +1249,10 @@ function sheet(title,html,onClose){
   return {body:b,close};
 }
 
+// remember the last button pressed, so the voice it asks for can show loading on it
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button,[role=button],.ln,[data-say]");if(b)VOICE.lastBtn={el:b,t:Date.now()}},true);
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("button"))VOICE.lastBtn={el:e.target.closest("button"),t:Date.now()}},true);
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
@@ -1297,6 +1368,7 @@ function home(){
   [$("#h-map"),$("#h-map2")].forEach(b=>b&&(b.onclick=()=>mapView(c)));
   if($("#h-mk"))$("#h-mk").onclick=()=>smartStart(c);
   $$("[data-iss]").forEach(b=>{if(b.dataset.iss!=="0"&&mp)b.onclick=()=>mapView(c)});
+  if(c&&c.map&&!c.map.testDue)setTimeout(()=>{if(course()===c)prepareNext(c)},2500);
 }
 function videosPage(){
   stopAll();const c=course();if(!c)return home();theme(c.lang);shell("videos");
@@ -1434,7 +1506,7 @@ function settings(first,setSec){
       const n=b.dataset.rs;
       if(!b.dataset.armed){b.dataset.armed=1;b.textContent=`SURE? CLICK AGAIN TO RESTART ${n.toUpperCase()}`;return}
       const c=S.courses[n];
-      Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,tests:[],days:[],map:null,series:[],started:today()});if(c.profile){delete c.profile.level;delete c.profile.levelNote;delete c.profile.strong;delete c.profile.weak}
+      delete c.pre;Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,tests:[],days:[],map:null,series:[],started:today()});if(c.profile){delete c.profile.level;delete c.profile.levelNote;delete c.profile.strong;delete c.profile.weak}
       save();b.textContent=`${n.toUpperCase()} RESTARTED · DAY 1`;delete b.dataset.armed;
       $("#s-confirm").innerHTML=`<span style="color:#1b7a2e">${esc(n)} is back at day 1. Your phrases are still in the phrase bank.</span>`;
     });
@@ -1481,11 +1553,24 @@ function frame(c,s,title,main,o={}){
 
 /* ---------- lesson writing ---------- */
 const inflight=new Map();
+function lessonKey(c){return c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay)}
 function loadLesson(c,s){
   if(s.lesson)return Promise.resolve(s.lesson);
+  // today's lesson may already be written (prepared ahead): use it
+  if(!s.replay&&c.pre&&c.pre.k===lessonKey(c)&&c.pre.t===topicOf(c).name&&!inflight.has(c.pre.k)){
+    const k=c.pre.k;return idbGet("pre|"+k).then(L=>{if(L&&!s.lesson){s.lesson=L;delete c.pre;save();prefetchLesson(c,L);return L}delete c.pre;save();return loadLesson(c,s)})}
   const k=s.replay?c.lang+"|replay|"+s.replay.ch+"."+s.replay.ls:c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay);
   if(!inflight.has(k))inflight.set(k,makeLesson(c,s).finally(()=>inflight.delete(k)));
-  return inflight.get(k);
+  return inflight.get(k).then(L=>{if(!s.lesson){s.lesson=L;save()}return L});
+}
+/* write the next lesson (and record its voices) in the background, so START opens straight away */
+function prepareNext(c){
+  if(!c||!S.settings.apiKey||!c.map||c.map.testDue||(c.session&&c.session.step>0&&c.session.step<6&&!c.session.replay))return;
+  const k=lessonKey(c),t=topicOf(c).name;
+  if((c.pre&&c.pre.k===k&&c.pre.t===t)||inflight.has(k))return;
+  const s2={};
+  inflight.set(k,makeLesson(c,s2).then(L=>{idbPut("pre|"+k,L);c.pre={k,t};save();return L}).finally(()=>inflight.delete(k)));
+  inflight.get(k).catch(()=>{});
 }
 // the ongoing story: same people you get to know, a new episode every day
 function seriesBrief(c){
@@ -1646,8 +1731,12 @@ function stepStory(c,s){
       const go=i=>{if(!playing||v!==view)return;
         if(i>=st.lines.length){playing=false;pos=0;cur=-1;if(v===view){hi(-1);playIcon();if(phone()&&quiz.length&&qi<quiz.length)openQuiz()}return}
         cur=i;hi(i);lines[i].scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"});
-        speak(stripSpeaker(st.lines[i].t),c.code,()=>{if(!playing||v!==view)return;setTimeout(()=>go(i+1),st.lines[i+1]&&split(st.lines[i+1].t)[0]!==split(st.lines[i].t)[0]?420:220)},undefined,who(i))};
-      go(i)};
+        // a line that isn't ready yet is waited for and tried again; the story never jumps past it
+        speak(stripSpeaker(st.lines[i].t),c.code,()=>{if(!playing||v!==view)return;tries=0;setTimeout(()=>go(i+1),st.lines[i+1]&&split(st.lines[i+1].t)[0]!==split(st.lines[i].t)[0]?420:220)},undefined,who(i),
+          ()=>{if(!playing||v!==view)return;
+            if(++tries<3){vstat(`Line ${i+1} is still loading · trying again…`);setTimeout(()=>go(i),1800);return}
+            tries=0;playing=false;pos=i;playIcon();vstat(`Couldn't get line ${i+1} just now. Tap PLAY to try again: the story carries on from this line.`,"bad")})};
+      let tries=0;go(i)};
     $("#all").onclick=()=>playing?pause():playFrom(pos);
     // space bar: play / pause (not while typing or when a button has focus)
     const sv=view;document.addEventListener("keydown",function k(e){if(view!==sv)return document.removeEventListener("keydown",k);
@@ -1673,7 +1762,7 @@ function stepStory(c,s){
     $("#spd").onclick=()=>{S.settings.slow=!S.settings.slow;save();$("#spd").setAttribute("aria-pressed",S.settings.slow)};
     // get every line ready now, so lines follow each other without waiting
     st.lines.forEach((l,i)=>getClip(stripSpeaker(l.t),c.lang,0,who(i)).catch(()=>{}));
-    const openQuiz=()=>{const q=$("#qz");if(!q)return;const sh=sheet("Did you get it?",q,()=>{const side=$("#qzside");if(side&&q)side.appendChild(q)})};
+    const openQuiz=()=>{const q=$("#qz");if(!q)return;const sh=sheet("Story quiz",q,()=>{const side=$("#qzside");if(side&&q)side.appendChild(q)})};
     if($("#qzb"))$("#qzb").onclick=openQuiz;
     const drawQ=()=>{
       if(!quiz.length){$("#qz").innerHTML=`<h3>Listen twice</h3><p class="small">Play the story once with English off, then once with it on.</p>`;return}
@@ -1816,7 +1905,7 @@ function stepWrap(c,s){
     c.sessions=(c.sessions||0)+1;s.counted=true;
     c.unitDay++;if(c.unitDay>DAYS_PER_UNIT){c.unitDay=1;c.unit=Math.min(c.unit+1,unitCount(c)-1)}
     if(c.map&&typeof advanceMap==="function")advanceMap(c);
-    save();
+    save();setTimeout(()=>prepareNext(c),1500);
   }
   const st=s.st,L=s.lesson||{},line=(L.phrases||[])[0];
   frame(c,s,"WRAP-UP",`

@@ -1,6 +1,6 @@
 // Bama's offline helper. Always tries the internet first, so updates arrive straight away;
 // only when there is no connection does it open the last saved copy.
-const CACHE = "bama-v6";
+const CACHE = "bama-v7";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener("activate", e => e.waitUntil(
