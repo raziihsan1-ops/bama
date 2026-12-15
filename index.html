@@ -677,6 +677,35 @@ body.picking .card,body.picking .bin-c{user-select:none;-webkit-user-select:none
 @media (max-width:900px){.pkbar{left:8px;right:8px;transform:none;bottom:calc(76px + env(safe-area-inset-bottom,0px));justify-content:space-between}.pkbar .cap{font-size:16px}.pkbar .bt{font-size:15px;padding:0 9px}}
 @media (max-width:900px){body[data-page=settings][data-setsec=testing] .set-sec[data-sec=testing]{display:block;margin-top:14px!important}}
 
+/* level test start */
+.lt-h{font-size:clamp(36px,5vw,64px);line-height:1;margin:0}
+.lt-parts{display:flex;flex-direction:column;gap:10px}
+.lt-part{display:flex;gap:12px;align-items:flex-start;background:#fff;border:3px solid var(--ink);padding:10px 14px;box-shadow:3px 3px 0 var(--ink)}
+.lt-part .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--yel);display:grid;place-items:center;font-family:Bangers,sans-serif;font-size:20px}
+.lt-part b{display:block;font-size:19px}.lt-part span:not(.n){display:block;font-size:16px;line-height:1.4}
+.lt-tip{font-size:16px;margin:0}
+.lt-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.lt-btns .bt:not(.big){min-height:50px;font-size:20px}
+@media (max-width:900px){
+  .lt-start{gap:12px!important;justify-content:flex-start!important}
+  .lt-h{font-size:34px}
+  .lt-btns{flex-direction:column;gap:10px}
+  .lt-btns .bt{width:100%;font-size:18px;min-height:48px}
+  .fx-top .fx-t{font-size:22px}
+}
+
+/* ---------- long words and other scripts (Malayalam, Tamil, German…) never spill out of a box ---------- */
+body{overflow-wrap:break-word}
+.bt,.chip,.dk,.pbt,.tag,.cap,button{overflow-wrap:break-word;word-break:normal;max-width:100%}
+.bt,.dk,.pbt,.chip{white-space:normal;height:auto;line-height:1.1;text-align:center}
+:where(.pn,.card,.sd,.lsn,.ch,.tile,.big,.side,.cover,.todo,.issue,.chaps>*,.map-grid>*){min-width:0}
+:lang(ml),:lang(ta),:lang(te),:lang(kn),:lang(bn),:lang(hi),:lang(mr),:lang(gu),:lang(pa){line-height:1.45}
+
+/* small cards: long names stop after 3 lines with "…" (the full name is on the course map) */
+.iss-c .nm{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.15}
+.iss-c{min-height:150px;height:auto}
+.iss-c .nm.nl{font-family:inherit;font-weight:700;font-size:17px;letter-spacing:0;line-height:1.35}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -699,7 +728,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 14:52";
+const BAMA_VERSION="15 Dec 2026 · 15:19";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1429,7 +1458,7 @@ function home(){
   const label=needsSetup?"SET UP MY COURSE →":inSession?"CONTINUE →":testDue?"CHAPTER TEST →":doneToday?"ANOTHER LESSON →":"START →";
   const units=unitCount(c),others=names.filter(n=>n!==c.lang);
   const mp=c.map?mapPos(c):null;
-  const issMap=mp?c.map.chapters.slice(c.map.ch,c.map.ch+3).map((x,k)=>`<button class="iss-c" data-iss="${k}" style="${k===0?"background:#ffd400":""}${x.rough?";border-style:dashed;box-shadow:none":""}"><span class="cap">CHAPTER ${c.map.ch+k+1}${k===0?" · NOW":""}</span><span class="nm">${esc(x.title)}</span><span class="small">${k===0?(c.map.testDue?"chapter test":`lesson ${c.map.ls+1} of ${(x.lessons||[]).length||CH_LEN}`):x.rough?"rough plan":"planned"}</span></button>`).join(""):"";
+  const issMap=mp?c.map.chapters.slice(c.map.ch,c.map.ch+3).map((x,k)=>`<button class="iss-c" data-iss="${k}" style="${k===0?"background:#ffd400":""}${x.rough?";border-style:dashed;box-shadow:none":""}"><span class="cap">CHAPTER ${c.map.ch+k+1}${k===0?" · NOW":""}</span><span class="nm${/[^\u0000-\u024F\u1E00-\u1EFF\s\p{P}\p{S}\d]/u.test(x.title||"")?" nl":""}" title="${esc(x.title)}">${esc(x.title)}</span><span class="small">${k===0?(c.map.testDue?"chapter test":`lesson ${c.map.ls+1} of ${(x.lessons||[]).length||CH_LEN}`):x.rough?"rough plan":"planned"}</span></button>`).join(""):"";
   const iss=[0,1,2].map(k=>c.unit+k).filter(u=>u<units).map((u,k)=>{const tp=topicOf(c,u);
     return `<button class="iss-c" ${k?"disabled":""} data-iss="${k}" style="${k===0?"background:#ffd400":""}${k===2?";border-style:dashed;box-shadow:none":""}"><span class="cap">UNIT ${u+1}${k===0?" · NOW":""}</span><span class="nm">${esc(tp.name)}</span><span class="small">${k===0?`day ${c.unitDay} of ${DAYS_PER_UNIT}`:k===1?"next":"locked"}</span></button>`}).join("");
   app.innerHTML=`<div class="wrap">
@@ -2482,23 +2511,24 @@ function aboutYou(c,after,o={}){
 function levelTest(c){
   stopAll();const old=c.bank.length>0;
   plainFrame(`LEVEL TEST · ${c.lang.toUpperCase()}`,33,`
-    <section class="big dots" style="justify-content:center;gap:18px">
-      <div class="kick">Step 2 of 3 · about 6 minutes</div>
-      <h1 class="cap" style="font-size:clamp(40px,5vw,64px);line-height:1;margin:0">LET'S FIND YOUR LEVEL</h1>
-      <ol style="font-size:19px;line-height:1.6;margin:0;padding-left:24px">
-        <li><b>About 12 quick questions:</b> listening, meaning and filling a gap. They get harder as you go and stop when it's too hard.</li>
-        <li><b>A 2-minute chat with your tutor.</b> Talking shows your level better than any quiz.</li></ol>
-      <p style="font-size:17px;margin:0">Don't guess. If you don't know, tap <b>I DON'T KNOW</b>: it gives a truer level.</p>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">
-        <button class="bt y big" id="lt-go">TAKE THE TEST →</button>
-        <button class="bt big" id="lt-zero">I'M A COMPLETE BEGINNER</button>
-        ${old?`<button class="bt big" id="lt-skip">SKIP: PLAN FROM WHAT I'VE DONE</button>`:""}</div>
+    <section class="big dots lt-start" style="justify-content:center;gap:16px">
+      <div class="kick">About 6 minutes</div>
+      <h1 class="cap lt-h">LET'S FIND YOUR LEVEL</h1>
+      <div class="lt-parts">
+        <div class="lt-part"><span class="n">1</span><div><b>12 quick questions</b><span>Listening, meaning, fill the gap. They stop when it gets too hard.</span></div></div>
+        <div class="lt-part"><span class="n">2</span><div><b>A 2-minute chat</b><span>Talk with your tutor. It shows your level best.</span></div></div>
+      </div>
+      <p class="lt-tip">Not sure of an answer? Tap <b>I DON'T KNOW</b>: guessing gives a wrong level.</p>
+      <div class="lt-btns">
+        <button class="bt y big lap-only" id="lt-go">TAKE THE TEST →</button>
+        <button class="bt" id="lt-zero">I'M A COMPLETE BEGINNER</button>
+        ${old?`<button class="bt" id="lt-skip">SKIP · PLAN FROM WHAT I'VE DONE</button>`:""}</div>
       <p class="err" id="lt-err" role="alert"></p>
     </section>`,{one:true,right:"Step 2 of 3",back:"← ABOUT YOU",next:"TAKE THE TEST →",onBack:()=>aboutYou(c,()=>levelTest(c)),onExit:home});
   const go=async()=>{
-    $("#lt-go").disabled=$("#nx").disabled=true;$("#lt-err").textContent="";$("#lt-go").textContent="WRITING YOUR TEST…";
+    $("#lt-go").disabled=$("#nx").disabled=true;$("#nx").textContent="WRITING YOUR TEST…";$("#lt-err").textContent="";$("#lt-go").textContent="WRITING YOUR TEST…";
     try{const qs=await makeTest(c);ltRun(c,qs)}
-    catch(e){$("#lt-go").disabled=$("#nx").disabled=false;$("#lt-go").textContent="TAKE THE TEST →";$("#lt-err").textContent="Couldn't write the test: "+e.message}
+    catch(e){$("#lt-go").disabled=$("#nx").disabled=false;$("#lt-go").textContent=$("#nx").textContent="TAKE THE TEST →";$("#lt-err").textContent="Couldn't write the test: "+e.message}
   };
   $("#lt-go").onclick=go;$("#nx").onclick=go;
   $("#lt-zero").onclick=()=>placeAndPlan(c,{beginner:true});
