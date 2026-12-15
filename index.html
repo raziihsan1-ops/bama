@@ -739,7 +739,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 22:10";
+const BAMA_VERSION="15 Dec 2026 · 22:18";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -906,7 +906,8 @@ const VOICE={ctx:null,src:null,mem:new Map(),pending:new Map(),warm:new Set(),to
 const langOfCode=code=>{const c=course();if(c&&c.code===code)return c.lang;return (LANGS.find(l=>l.c===code)||{n:code}).n};
 let _db;
 function idb(){return _db||(_db=new Promise((res,rej)=>{try{const r=indexedDB.open("speakdaily-audio",1);r.onupgradeneeded=()=>r.result.createObjectStore("a");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
-async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),3000))])}
+async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbPut(k,v){try{const d=await idb();d.transaction("a","readwrite").objectStore("a").put(v,k)}catch(e){}}
 const b64ToBytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 const bytesToB64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -1178,8 +1179,8 @@ function ttsModels(models){return models.filter(m=>(m.supportedGenerationMethods
   .sort((a,b)=>modelVer(b)-modelVer(a)||(/flash/.test(b)?1:0)-(/flash/.test(a)?1:0)||(/pro/.test(a)?1:0)-(/pro/.test(b)?1:0))}
 async function genParts(parts){
   const m=S.settings.textModel||"gemini-flash-latest";
-  const r=await fetch(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{responseMimeType:"application/json",temperature:0.4}})});
+  const r=await fetchT(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{responseMimeType:"application/json",temperature:0.4}})},60000);
   const j=await r.json();
   if(!r.ok)throw new Error(j.error?.message||"Request failed");
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").replace(/^```(json)?|```$/g,"").trim();
@@ -1190,13 +1191,22 @@ function thinkOff(m){if(VOICE.noThinkOff?.[m])return {};
   if(/gemini-3/.test(m))return {thinkingConfig:{thinkingLevel:"low"}};
   if(/pro/.test(m))return {thinkingConfig:{thinkingBudget:128}};
   return {thinkingConfig:{thinkingBudget:0}}}
-async function gen(prompt){
+// a request that gets no answer is stopped after a time limit (a phone connection can stall silently)
+async function fetchT(url,opt,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(url,{...opt,signal:ac.signal})}catch(e){if(e.name==="AbortError"){const x=new Error("Gemini didn't answer in time. Check your internet and try again.");x.timeout=true;throw x}throw e}finally{clearTimeout(t)}}
+async function gen(prompt,o={}){
+  const ms=o.ms||40000;
+  try{return await gen1(prompt,ms)}
+  catch(e){if((e.timeout||isNetErr(e)||/overloaded|unavailable|try again later|503|500/i.test(e.message))&&!o.retried){GEN_RETRY.n++;await new Promise(r=>setTimeout(r,1500));return gen(prompt,{...o,retried:true,ms:ms+20000})}throw e}
+}
+const GEN_RETRY={n:0};
+async function gen1(prompt,ms){
   const m=S.settings.textModel||"gemini-flash-latest";
-  const r=await fetch(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.8,...thinkOff(m)}})});
+  const r=await fetchT(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.8,...thinkOff(m)}})},ms);
   const j=await r.json();
   // a model that can't switch thinking off says so: remember, and ask again without it
-  if(!r.ok&&/thinking/i.test(j.error?.message||"")&&!VOICE.noThinkOff?.[m]){VOICE.noThinkOff={...(VOICE.noThinkOff||{}),[m]:1};return gen(prompt)}
+  if(!r.ok&&/thinking/i.test(j.error?.message||"")&&!VOICE.noThinkOff?.[m]){VOICE.noThinkOff={...(VOICE.noThinkOff||{}),[m]:1};return gen1(prompt,ms)}
   if(!r.ok)throw new Error(j.error?.message||"Request failed");
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").replace(/^```(json)?|```$/g,"").trim();
   return JSON.parse(txt);
@@ -1893,7 +1903,11 @@ function lessonGate(c,s,title,render,part="full"){
   frame(c,s,title,`<section class="big dots" style="align-items:center;text-align:center"><div class="cap" style="font-size:clamp(40px,6vw,76px);line-height:1">${ph?"WRITING TODAY'S PHRASES…":"FINISHING YOUR STORY…"}</div><p>${ph?"Bama is writing today's 8 new phrases. They appear the moment they're ready.":"Bama is writing the rest of today's lesson. Almost there."}</p><div class="wave" id="ld" style="max-width:420px;width:100%;color:#1f3cff;justify-content:center">${"<i></i>".repeat(24)}</div><p class="small" id="ldt">0 s</p></section>`,{one:true});
   $("#nx").disabled=true;
   const v=view,still=()=>v===view,t0=Date.now();
-  const bars=$$("#ld i");let t=0;const tm=setInterval(()=>{if(!still())return clearInterval(tm);t++;bars.forEach((b,i)=>b.style.height=(8+Math.abs(Math.sin(t/3+i/2))*40)+"px");if($("#ldt"))$("#ldt").textContent=Math.round((Date.now()-t0)/1000)+" s"},90);
+  const bars=$$("#ld i");let t=0;const r0=GEN_RETRY.n;
+  const tm=setInterval(()=>{if(!still())return clearInterval(tm);t++;bars.forEach((b,i)=>b.style.height=(8+Math.abs(Math.sin(t/3+i/2))*40)+"px");
+    const sec=Math.round((Date.now()-t0)/1000);if($("#ldt"))$("#ldt").textContent=sec+" s"+(GEN_RETRY.n>r0?" · slow connection, trying again…":"");
+    if(sec>=25&&!$("#ld-again")&&$("#ldt")){$("#ldt").insertAdjacentHTML("afterend",`<div style="margin-top:12px"><p class="small" style="margin:0 0 8px">Taking longer than usual.</p><button class="bt y" id="ld-again">START AGAIN</button></div>`);
+      $("#ld-again").onclick=()=>{clearInterval(tm);inflight.delete(lessonSlot(c,s));if(ph)s.lesson=null;lessonGate(c,s,title,render,part)}}},90);
   (ph?loadLesson(c,s):fullLesson(c,s)).then(L=>{clearInterval(tm);if(still())render(s.lesson||L)}).catch(e=>{clearInterval(tm);if(!still())return;
     frame(c,s,title,`<section class="big"><div class="cap" style="font-size:44px">COULDN'T WRITE THE LESSON</div><p class="err">${esc(isNetErr(e)?NET_HELP:e.message)}</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="bt r" id="retry">TRY AGAIN</button><button class="bt" id="toset">CHECK SETTINGS</button></div></section>`,{one:true});
     $("#retry").onclick=session;$("#toset").onclick=()=>settings()});
