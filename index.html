@@ -699,6 +699,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
+const BAMA_VERSION="15 Dec 2026 · 14:52";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1363,6 +1364,11 @@ function skipDay(){
   walk(S.courses);if(S.cp)walk(S.cp);save();
 }
 
+// keys pasted on a phone can carry invisible spaces: keep only the key itself
+function cleanKey(k){return String(k||"").replace(/[\s\u00A0\u200B-\u200D\u2060\uFEFF]/g,"")}
+function isNetErr(e){return e&&(e.name==="TypeError"||/failed to fetch|networkerror|load failed|network request failed/i.test(e.message||""))}
+const NET_HELP=`Your phone couldn't reach Google's Gemini servers. This isn't a problem with your key. Try this: switch between Wi-Fi and mobile data · turn off any VPN or ad blocker · Android: Settings → Network → Private DNS → set it to Automatic · then tap the button again.`;
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
@@ -1568,7 +1574,7 @@ function settings(first,setSec){
     <p class="small" style="margin-top:6px">Why you're learning ${esc(c.lang)}, your interests and your time. Gemini uses them for your stories, chats and plan.</p>
     <button class="bt y" id="s-about" style="margin-top:12px">EDIT ABOUT YOU →</button></section>`:""}
   <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
-  <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
+  <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small" style="margin-top:2px">Bama version: <b>${esc(BAMA_VERSION)}</b></p><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div></section>
   <section class="pn pad set-sec" data-sec="testing" style="margin-top:22px">${back}<h2 style="font-size:26px">Testing tools</h2>
     <p class="small" style="margin-top:6px"><b>Reset for testing:</b> every language goes back to lesson 1, day 1, with no streak, no catchphrases and an empty phrase bank. Your course map, level and the lessons Bama already wrote are kept, so they open straight away without writing new ones.</p>
@@ -1603,13 +1609,18 @@ function settings(first,setSec){
   let voice=st.voice||"gemini";
   $$("[data-vo]").forEach(b=>b.onclick=()=>{voice=b.dataset.vo;$$("[data-vo]").forEach(x=>x.setAttribute("aria-checked",x===b))});
   $("#s-load").onclick=async()=>{
-    st.apiKey=$("#s-key").value.trim();
+    st.apiKey=cleanKey($("#s-key").value);$("#s-key").value=st.apiKey;
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
     save();$("#s-msg").textContent="Checking…";
-    try{fill(await listModels())}catch(e){$("#s-msg").innerHTML=`<span class="err">${esc(e.message)}</span>`}
+    let tries=0;
+    const go=async()=>{try{fill(await listModels())}catch(e){
+      // "Failed to fetch" means the phone couldn't reach Google at all: try once more, then explain
+      if(isNetErr(e)&&++tries<2){$("#s-msg").textContent="Couldn't reach Google · trying again…";setTimeout(go,1500);return}
+      $("#s-msg").innerHTML=`<span class="err">${isNetErr(e)?NET_HELP:esc(e.message)}</span>`}};
+    go();
   };
   $("#s-save").onclick=()=>{
-    st.apiKey=$("#s-key").value.trim();st.textModel=$("#s-text").value;st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
+    st.apiKey=cleanKey($("#s-key").value);st.textModel=$("#s-text").value;st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
     if(!st.liveModel){$("#s-msg").innerHTML='<span class="err">Click "Save key and load models" first.</span>';return}
     save();home();
@@ -2878,7 +2889,12 @@ if(S.settings.apiKey&&S.settings.voice!=="device")listModels().then(ms=>{const b
   if(cur===undefined||(best&&cur&&modelVer(best)>modelVer(cur))){S.settings.ttsModel=best;save();if(cur)toast("Switched Bama's reading voice to a faster model: "+best)}}).catch(()=>{});
 applyBW();
 // a real installable app: offline helper + the browser's install button
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+  // a newer Bama arrived while this one was open: offer to switch (never mid-lesson by surprise)
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version of Bama is ready",()=>location.reload(),"RELOAD")});
+}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__install=e});
 /* while Android builds the app, show that it's working, and say so when it takes long */
 const INST={t0:0,iv:0};
