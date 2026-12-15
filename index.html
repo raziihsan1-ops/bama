@@ -1768,9 +1768,7 @@ function stepStory(c,s){
       <div class="ch-h">${names.slice(0,2).map((n,k)=>`<span class="av${k?" ov":""}" style="background:${col(n)}" aria-hidden="true">${esc(n.charAt(0).toUpperCase())}</span>`).join("")}
         <div class="ch-n"><b>${esc(names.slice(0,2).join(" & "))}</b><span id="chs">online</span></div>
         <button class="slw" id="spd" aria-pressed="${!!S.settings.slow}">${ICN.turtle?ICN.turtle(18):""}SLOWER</button></div>
-      <div class="ch-body dots" id="story" aria-live="polite">
-        <div class="sys"><b>${esc(place||st.title||"")}</b>${st.summary?`<br>${esc(st.summary)}`:""}</div>
-      </div>
+      <div class="ch-body dots" id="story" aria-live="polite"></div>
     </section>`,{one:true,next:"NEXT: SHADOW →",center:`<button class="ctr" id="all" aria-label="Play the story">${ICN.play(26,"#fff")}<span>PLAY</span></button>`});
     const box=$("#story"),status=t=>{$("#chs").textContent=t};
     const down=()=>{box.scrollTop=box.scrollHeight};
