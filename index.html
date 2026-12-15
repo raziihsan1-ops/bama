@@ -675,6 +675,7 @@ body.picking .card,body.picking .bin-c{user-select:none;-webkit-user-select:none
 .pkbar .cap{font-size:20px;color:var(--yel);white-space:nowrap;padding:0 4px}
 .pkbar .bt{min-height:42px;font-size:17px;padding:0 12px;white-space:nowrap}
 @media (max-width:900px){.pkbar{left:8px;right:8px;transform:none;bottom:calc(76px + env(safe-area-inset-bottom,0px));justify-content:space-between}.pkbar .cap{font-size:16px}.pkbar .bt{font-size:15px;padding:0 9px}}
+@media (max-width:900px){body[data-page=settings][data-setsec=testing] .set-sec[data-sec=testing]{display:block;margin-top:14px!important}}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -1354,6 +1355,14 @@ function sfxStreak(big){
   setTimeout(()=>{try{ac.close()}catch(e){}},3500);
 }
 
+/* testing: move every saved date one day back, so "today" becomes tomorrow for the app */
+function skipDay(){
+  const back=d=>{const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-1);return t.toISOString().slice(0,10)};
+  const walk=o=>{if(Array.isArray(o))return o.map(walk);if(o&&typeof o==="object"){for(const k in o)if(k!=="apiKey")o[k]=walk(o[k]);return o}
+    return typeof o==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(o)?back(o):o};
+  walk(S.courses);if(S.cp)walk(S.cp);save();
+}
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
@@ -1523,7 +1532,7 @@ function newCourse(){
 function settings(first,setSec){
   stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
-  const secs=[["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["danger","Danger zone","Start a language again, delete a course"]];
+  const secs=[["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
@@ -1561,6 +1570,12 @@ function settings(first,setSec){
   <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
   <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div></section>
+  <section class="pn pad set-sec" data-sec="testing" style="margin-top:22px">${back}<h2 style="font-size:26px">Testing tools</h2>
+    <p class="small" style="margin-top:6px"><b>Reset for testing:</b> every language goes back to lesson 1, day 1, with no streak, no catchphrases and an empty phrase bank. Your course map, level and the lessons Bama already wrote are kept, so they open straight away without writing new ones.</p>
+    <button class="bt" id="t-reset" style="margin-top:10px">RESET EVERYTHING FOR TESTING</button>
+    <p class="small" style="margin-top:16px"><b>Skip to tomorrow:</b> the app acts as if a day has passed, so you can test streaks, catchphrases and reviews without waiting. Tap it again for another day, or twice to break a streak.</p>
+    <button class="bt y" id="t-day" style="margin-top:10px">SKIP TO TOMORROW</button>
+    <p id="t-msg" class="small" role="status" style="margin-top:10px"></p></section>
   <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
     <p class="small" style="margin-top:8px"><b>Start from the beginning:</b> your progress, streak, story and course map are cleared, so you can redo the level test and get a new plan. Your phrase bank, bin, catchphrase collection and "about you" answers stay.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" data-rs="${esc(n)}">START ${esc(n.toUpperCase())} AGAIN</button>`).join("")}</div>
@@ -1604,11 +1619,21 @@ function settings(first,setSec){
     $("#s-snd").onclick=()=>soundCheck($("#s-sndout"));
     $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`bama-backup-${today()}.json`;a.click()};
     $("#s-imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());S.courses=d.courses||{};S.current=d.current;if(d.cp)S.cp=d.cp;save();home()}catch(err){$("#s-confirm").textContent="That file isn't a valid backup."}};
+    if($("#t-reset"))$("#t-reset").onclick=e=>{const b=e.currentTarget;
+      if(!b.dataset.armed){b.dataset.armed=1;b.textContent="SURE? TAP AGAIN TO RESET EVERYTHING";return}delete b.dataset.armed;
+      Object.values(S.courses).forEach(c=>{
+        if(c.map)Object.assign(c.map,{ch:0,ls:0,done:0,testDue:false,tests:[]});
+        if(c.map&&Array.isArray(c.map.chapters))c.map.chapters.forEach(ch=>{if(ch)delete ch.passed});
+        delete c.pre;c.reuse=true;
+        Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,held:null,tests:[],days:[],bank:[],bin:[],started:today()})});
+      S.cp={items:[],lastNew:null};save();b.textContent="RESET DONE";
+      $("#t-msg").innerHTML=`<span style="color:#1b7a2e">Everything is back to day 1. Lessons Bama already wrote will open straight away.</span>`};
+    if($("#t-day"))$("#t-day").onclick=()=>{skipDay();$("#t-msg").innerHTML=`<span style="color:#1b7a2e">Done: it's now "tomorrow" for Bama. Go to Home to see your streak.</span>`};
     $$("[data-rs]").forEach(b=>b.onclick=()=>{
       const n=b.dataset.rs;
       if(!b.dataset.armed){b.dataset.armed=1;b.textContent=`SURE? CLICK AGAIN TO RESTART ${n.toUpperCase()}`;return}
       const c=S.courses[n];
-      delete c.pre;Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,tests:[],days:[],map:null,series:[],started:today()});if(c.profile){delete c.profile.level;delete c.profile.levelNote;delete c.profile.strong;delete c.profile.weak}
+      delete c.pre;delete c.saved;delete c.reuse;Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,tests:[],days:[],map:null,series:[],started:today()});if(c.profile){delete c.profile.level;delete c.profile.levelNote;delete c.profile.strong;delete c.profile.weak}
       save();b.textContent=`${n.toUpperCase()} RESTARTED · DAY 1`;delete b.dataset.armed;
       $("#s-confirm").innerHTML=`<span style="color:#1b7a2e">${esc(n)} is back at day 1. Your phrases are still in the phrase bank.</span>`;
     });
@@ -1660,6 +1685,9 @@ function storyLen(c){const lv=levelOf(c);return lv==="A1"?"6-8 items, each at mo
 function lessonKey(c){return c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay)}
 function loadLesson(c,s){
   if(s.lesson)return Promise.resolve(s.lesson);
+  // after "reset for testing": reuse the lesson already written for this place on the map
+  if(!s.replay&&c.reuse&&c.map&&(c.saved||[]).includes(c.map.ch+"."+c.map.ls)){
+    return idbGet("lesson|"+c.lang+"|"+c.map.ch+"."+c.map.ls).then(L=>{if(L&&!s.lesson){s.lesson=L;save();prefetchLesson(c,L);return L}c.saved=(c.saved||[]).filter(k=>k!==c.map.ch+"."+c.map.ls);save();return loadLesson(c,s)})}
   // today's lesson may already be written (prepared ahead): use it
   if(!s.replay&&c.pre&&c.pre.k===lessonKey(c)&&c.pre.t===topicOf(c).name&&!inflight.has(c.pre.k)){
     const k=c.pre.k;return idbGet("pre|"+k).then(L=>{if(L&&!s.lesson){s.lesson=L;delete c.pre;save();prefetchLesson(c,L);return L}delete c.pre;save();return loadLesson(c,s)})}
@@ -1669,6 +1697,7 @@ function loadLesson(c,s){
 }
 /* write the next lesson (and record its voices) in the background, so START opens straight away */
 function prepareNext(c){
+  if(c&&c.reuse&&c.map&&(c.saved||[]).includes(c.map.ch+"."+c.map.ls))return;
   if(!c||!S.settings.apiKey||!c.map||c.map.testDue||(c.session&&c.session.step>0&&c.session.step<6&&!c.session.replay))return;
   const k=lessonKey(c),t=topicOf(c).name;
   if((c.pre&&c.pre.k===k&&c.pre.t===t)||inflight.has(k))return;
