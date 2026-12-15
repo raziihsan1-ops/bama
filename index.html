@@ -705,6 +705,7 @@ body{overflow-wrap:break-word}
 .iss-c .nm{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.15}
 .iss-c{min-height:150px;height:auto}
 .iss-c .nm.nl{font-family:inherit;font-weight:700;font-size:17px;letter-spacing:0;line-height:1.35}
+.tiles .tile .nat{display:block;max-width:100%;overflow:hidden}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -728,7 +729,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 15:19";
+const BAMA_VERSION="15 Dec 2026 · 16:29";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1398,6 +1399,10 @@ function cleanKey(k){return String(k||"").replace(/[\s\u00A0\u200B-\u200D\u2060\
 function isNetErr(e){return e&&(e.name==="TypeError"||/failed to fetch|networkerror|load failed|network request failed/i.test(e.message||""))}
 const NET_HELP=`Your phone couldn't reach Google's Gemini servers. This isn't a problem with your key. Try this: switch between Wi-Fi and mobile data · turn off any VPN or ad blocker · Android: Settings → Network → Private DNS → set it to Automatic · then tap the button again.`;
 
+// shrink a one-line title until it fits its box (language names in wide scripts)
+function fitText(els,min=14){els.forEach(el=>{el.style.whiteSpace="nowrap";el.style.fontSize="";let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
+  while(el.scrollWidth>el.clientWidth+1&&fs>min&&n++<40){fs-=1;el.style.fontSize=fs+"px"}})}
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
@@ -1551,6 +1556,7 @@ function newCourse(){
     <label class="l" for="nc-exp">Explain things to me in</label><input id="nc-exp" value="English">
     <p class="err" id="nc-err" style="margin-top:10px"></p>
     <div class="pin-b"><button class="bt r big" id="nc-go" style="margin-top:10px">GET STARTED →</button></div></section></div>`;
+  requestAnimationFrame(()=>fitText($$(".tiles .tile .nat")));
   $$("[data-l]").forEach(b=>b.onclick=()=>{pick=b.dataset.l;if(pick!=="__other")theme(pick);$$(".tile").forEach(t=>{t.classList.toggle("sel",t===b);t.setAttribute("aria-checked",t===b)});$("#other").hidden=pick!=="__other"});
   $("#nc-go").onclick=()=>{
     let name=pick,code=langInfo(pick).c;
