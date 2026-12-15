@@ -606,6 +606,49 @@ button.lsn.again:hover,button.lsn.again:focus-visible{box-shadow:5px 5px 0 #111;
 .circ.ld svg{opacity:.25}
 @media (prefers-reduced-motion:reduce){.ld::after{animation:none;border-right-color:currentColor;opacity:.5}}
 
+/* ---------- story as a live chat ---------- */
+.big.schat{padding:0!important;display:flex;flex-direction:column;gap:0;max-width:760px;width:100%;margin:0 auto;min-height:0;overflow:hidden}
+.schat .ch-h{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:4px solid var(--ink);background:#fff}
+.schat .av{width:36px;height:36px;flex:none;border-radius:50%;border:3px solid #111;display:grid;place-items:center;font-family:Bangers,sans-serif;font-size:18px;color:#fff;box-sizing:border-box}
+.schat .av.ov{margin-left:-18px}
+.schat .ch-n{flex:1;min-width:0;line-height:1.2;display:flex;flex-direction:column}.schat .ch-n b{font-size:17px}.schat .ch-n span{font-size:14px;color:#0a7d4f}
+.slw{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border:3px solid #111;font-family:Bangers,sans-serif;letter-spacing:.05em;font-size:18px;background:#fff;color:#111;cursor:pointer;box-shadow:3px 3px 0 #111}
+.slw[aria-pressed=true]{background:var(--yel)}
+.schat .ch-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;background-color:#fff8e6;overscroll-behavior:contain}
+.schat .sys{align-self:center;max-width:88%;text-align:center;font-size:15px;line-height:1.4;border:2px solid #111;background:#fff;padding:6px 14px;border-radius:10px}
+.schat .msg{display:flex;gap:8px;align-items:flex-end;max-width:88%}
+.schat .msg.r{align-self:flex-end;flex-direction:row-reverse}
+.schat .bb2{border:3px solid #111;background:#fff;padding:8px 12px 6px;font-size:19px;line-height:1.4;border-radius:18px 18px 18px 4px;min-width:170px;box-sizing:border-box}
+.schat .msg.r .bb2{border-radius:18px 18px 4px 18px;background:#e8eeff}
+.schat .bb2.now{box-shadow:4px 4px 0 #111;border-width:4px}
+.schat .bb2 .nm{display:block;font-family:Bangers,sans-serif;letter-spacing:.05em;font-size:14px;opacity:.75}
+.schat .bb2 .ro{display:block;font-size:14px;font-style:italic;opacity:.8;margin-top:2px}
+.schat .bb2 .w{background:var(--yel);border-bottom:3px solid #111;padding:0 2px;cursor:pointer;font-weight:700;text-decoration:none}
+.schat .en2{font-size:15px;margin-top:6px;padding:5px 9px;background:#fff8c4;border:2px dashed #111;border-radius:8px}
+.schat .ft{display:flex;align-items:center;gap:8px;margin-top:5px}
+.schat .pp{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid #111;background:var(--yel);display:grid;place-items:center;cursor:pointer;padding:0}
+.schat .wave{display:flex;align-items:center;gap:2px;height:20px;flex:1;max-width:110px;overflow:hidden}.schat .wave i{display:block;width:3px;min-width:3px;background:#111;border-radius:2px;max-height:18px;opacity:.75}
+.schat .tm{font-size:12px;margin-left:auto;min-width:28px;text-align:right}
+.schat .tb{width:34px;height:34px;flex:none;border:2px solid #111;border-radius:8px;display:grid;place-items:center;background:#fff;cursor:pointer;padding:0}
+.schat .tb.on{background:var(--yel)}
+.schat .typing{display:inline-flex;gap:5px;padding:13px 15px;border:3px solid #111;background:#fff;border-radius:18px 18px 18px 4px}
+.schat .msg.r .typing{border-radius:18px 18px 4px 18px}
+.schat .typing i{width:8px;height:8px;border-radius:50%;background:#111;opacity:.35;animation:tdot 1s infinite}
+.schat .typing i:nth-child(2){animation-delay:.15s}.schat .typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{30%{opacity:1;transform:translateY(-3px)}}
+.schat .qrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-left:40px}
+.schat .rp{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:3px solid #111;background:#fff;border-radius:22px;font:700 16px 'Comic Neue',sans-serif;color:#111;cursor:pointer}
+.schat .rp.ok{background:#0a7d4f;color:#fff}.schat .rp.no{background:#b01818;color:#fff;text-decoration:line-through}
+.schat .rp:disabled{cursor:default}
+@media (prefers-reduced-motion:reduce){.schat .typing i{animation:none;opacity:.7}}
+@media (max-width:900px){
+  .big.schat{border-width:0!important;max-width:none;height:100%}
+  .schat .bb2{font-size:17px;min-width:150px}.schat .msg{max-width:92%}
+  .schat .ch-body{padding:12px 10px 16px}
+  .slw{min-height:38px;font-size:16px;padding:0 9px}
+}
+@media (min-width:901px){.fx-main.one:has(>.big.schat){grid-template-rows:minmax(0,1fr)}.fx-main.one>.big.schat{height:100%;align-self:stretch;justify-self:center}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -763,6 +806,8 @@ function jag(w,h,n,tail){const cx=w/2,cy=h/2,sw=6,p=[];for(let i=0;i<n*2;i++){co
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${t}<polygon points="${p.join(" ")}" fill="#fff" stroke="#111" stroke-width="${sw}" stroke-linejoin="round"/></svg>`}
 const tick=(s=16,c="#fff")=>`<svg viewBox="0 0 20 20" width="${s}" height="${s}" aria-hidden="true"><path d="M4 10.5l4 4L16 6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICN={
+ translate:(s=16,c="#111")=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M3 5h9M7.5 3v2M5 5c.6 3 2.6 5.4 5.5 6.6M10 5c-.6 3-2.8 5.6-6.5 7" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/><path d="M12.5 21l4-10 4 10M14 17.5h5" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ turtle:(s=18,c="#111")=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M4 15c0-4 3.5-7 8-7s8 3 8 7z" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/><path d="M7 15v3M17 15v3M20 13.5h2" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
  play:(s=20,c="#111")=>`<svg viewBox="0 0 20 20" width="${s}" height="${s}" aria-hidden="true"><path d="M6 3.5v13l11-6.5z" fill="${c}"/></svg>`,
  spk:(s=22,c="#111")=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="${c}"/><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
  slow:(s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#111" stroke-width="2.4"/><path d="M12 9v4l3 2M9 2h6" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg>`,
@@ -960,7 +1005,7 @@ function player(){
   return VOICE.el}
 // unlock the player on every tap, so playing later (after the clip loads) is always allowed
 document.addEventListener("pointerdown",()=>{if(typeof live!=="undefined"&&live&&!live.stopped)return;const a=player();if(VOICE.busy)return;if(!a.src||a.ended||a.paused){try{a.src=silent();const p=a.play();p&&p.catch(()=>{})}catch(e){}}},true);
-function playClip(b64,onend,rate,onTime,onfail){
+function playClip(b64,onend,rate,onTime,onfail,onstart){
   const a=player(),tok=VOICE.tok;let over=false;
   a.ontimeupdate=onTime?()=>{if(a.duration)onTime(a.currentTime/a.duration)}:null;
   if(VOICE.url)URL.revokeObjectURL(VOICE.url);
@@ -973,6 +1018,7 @@ function playClip(b64,onend,rate,onTime,onfail){
   a.src=VOICE.url;a.load();
   a.defaultPlaybackRate=rate;a.playbackRate=rate;a.preservesPitch=true;a.webkitPreservesPitch=true;
   VOICE.busy=true;
+  if(onstart)try{onstart(raw.length/48000)}catch(e){}
   const p=a.play();
   if(p)p.catch(err=>{VOICE.busy=false;VOICE.lastErr="player: "+(err&&err.name||"")+" "+(err&&err.message||"");
     // the browser refused (sound was taken by another tab): make a fresh player and try once more
@@ -995,7 +1041,7 @@ function vstat(t,kind){let el=document.getElementById("vstat");
   if(!t){if(el)el.remove();return}
   if(!el){el=document.createElement("div");el.id="vstat";el.setAttribute("role","status");el.setAttribute("aria-live","polite");document.body.appendChild(el)}
   el.className=kind||"";el.innerHTML=(kind==="bad"?"":'<i class="spin" aria-hidden="true"></i>')+esc(t)}
-function speak(text,code,onend,mode,voice,onfail){
+function speak(text,code,onend,mode,voice,onfail,onstart){
   stopVoice();if(!text)return onend&&onend();
   const rate=mode===true||mode==="slow"?0.7:mode==="normal"?1:(S.settings.slow?0.85:1);
   if(S.settings.voice==="device"||!S.settings.apiKey)return deviceSpeak(text,code,onend,rate);
@@ -1011,7 +1057,7 @@ function speak(text,code,onend,mode,voice,onfail){
   VOICE.tapBusy++;
   const done=()=>{if(btn){btn.classList.remove("ld");btn.removeAttribute("aria-busy")}clearInterval(tick);VOICE.tapBusy=Math.max(0,VOICE.tapBusy-1);delete document.body.dataset.vw;if(tok===VOICE.tok)vstat("")};
   const tryGet=n=>getClip(text,lang,0,voice).catch(e=>n>0&&tok===VOICE.tok?new Promise(r=>setTimeout(r,1200)).then(()=>tryGet(n-1)):Promise.reject(e));
-  tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate,null,onfail)})
+  tryGet(2).then(b=>{done();if(tok===VOICE.tok)playClip(b,onend,rate,null,onfail,onstart)})
     .catch(e=>{done();VOICE.lastErr="gemini voice: "+(e&&e.message||e);if(tok!==VOICE.tok)return;
       if(onfail)return onfail(e);
       vstat("Couldn't get Bama's voice just now. Tap again in a moment.","bad");setTimeout(()=>{if(tok===VOICE.tok)vstat("")},5000);onend&&onend()});
@@ -1553,6 +1599,8 @@ function frame(c,s,title,main,o={}){
 
 /* ---------- lesson writing ---------- */
 const inflight=new Map();
+// shorter stories for beginners: about a minute of listening at A1
+function storyLen(c){const lv=levelOf(c);return lv==="A1"?"6-8 items, each at most 8 words,":lv==="A2"?"8-10 items, each at most 12 words,":"10-12 items"}
 function lessonKey(c){return c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay)}
 function loadLesson(c,s){
   if(s.lesson)return Promise.resolve(s.lesson);
@@ -1598,7 +1646,7 @@ Return only JSON in this shape:
 {"title":"short ${E} title","goal":"one ${E} sentence: what I can do after today",
 "phrases":[8 items {"t":"${L} phrase","m":"natural ${E} meaning","p":"simple pronunciation guide in ${E} spelling, like zhuh mah-pell","lit":"word-by-word ${E}, or empty","reg":"casual|neutral|formal","note":"short ${E} usage tip or empty","ex":"short ${L} example sentence using it","exm":"${E} translation of the example"}],
 "tip":{"title":"${E}","body":"2-4 ${E} sentences about one grammar or pronunciation point used in today's phrases"},
-"story":{"title":"${L} title","summary":"one ${E} sentence: what happens in this episode","place":"${E}: where it happens","speakers":[2 items {"name":"short first name exactly as used before the colon","g":"f or m"}],"lines":[10-14 items {"t":"Name: ${L} line","m":"${E} translation"}]},
+"story":{"title":"short ${E} title","summary":"one ${E} sentence: what happens in this episode","place":"short ${E} name of the place, like At the café","speakers":[2 items {"name":"short first name exactly as used before the colon","g":"f or m"}],"lines":[${storyLen(c)} {"t":"Name: ${L} line","m":"${E} translation"}]},
 "glossary":[8-14 items {"w":"a word or short chunk exactly as written in the story","m":"${E} meaning"}],
 "quiz":[3 items {"q":"${E} question about the story","o":["4 ${E} options"],"a":0}],
 "shadow":[3 indexes of short story lines good to repeat aloud],
@@ -1705,78 +1753,89 @@ function markWords(text,gl){
 }
 function stepStory(c,s){
   lessonGate(c,s,"STORY",L=>{
-    const st=L.story,gl=(L.glossary||[]).filter(g=>g&&g.w);let playing=false,tr=false,qi=0,score=0;const quiz=L.quiz||[];
-    const split=t=>{const m=t.match(/^([^:]{1,20}):\s*(.*)$/);return m?[m[1],m[2]]:["",t]};
-    frame(c,s,`STORY · ${String(st.title||"").toUpperCase()}`,`
-    <section class="big" style="justify-content:flex-start">
-      <div class="lines" id="story">${st.lines.map((l,i)=>{const[w,t]=split(l.t);return `<div class="ln" data-l="${i}">${w?`<b>${esc(w)}:</b> `:""}<span class="tl">${markWords(t,gl)}</span>${l.r?`<div class="r">${esc(l.r)}</div>`:""}<div class="m">${esc(l.m)}</div></div>`}).join("")}</div>
-      <div class="st-ctl">
-        <div style="flex:1;min-width:120px"><div class="meter"><i id="pm" style="width:0;background:#d62828"></i></div></div>
-        <button class="chip" id="spd" aria-pressed="${!!S.settings.slow}">SLOWER</button>
-        <button class="chip" id="tr" aria-pressed="false">ENGLISH: OFF</button>
-        ${quiz.length?`<button class="chip ph-only" id="qzb">QUIZ · ${quiz.length} QUESTIONS</button>`:""}
+    const st=L.story,quiz=L.quiz||[];let playing=false,pos=0,cur=-1,qi=0,score=0;
+    const split=t=>{const m=t.match(/^([^:]{1,20}):\s*(.*)$/);return m?[m[1].trim(),m[2]]:["",t]};
+    const cast=storyCast(L),names=Object.keys(cast);const left=names[0]||"";
+    const who=i=>cast[split(st.lines[i].t)[0]];
+    const col=n=>n===left?"#1f3cff":"#d62828";
+    const av=n=>`<span class="av" style="background:${col(n)}" aria-hidden="true">${esc((n||"?").charAt(0).toUpperCase())}</span>`;
+    // today's new phrases are the only marked words: tap one for its meaning
+    const nw=(L.phrases||[]).map(p=>({w:String(p.t||"").split(/…|\.\.\./)[0].replace(/[\s.!?¡¿,;:。、！？]+$/u,"").replace(/^[¡¿\s]+/u,"").trim(),m:p.m})).filter(g=>g.w&&g.w.length>1);
+    const place=st.place&&!/^[^:]+:/.test(st.place)?st.place:String(st.place||"").replace(/^[^:]+:\s*/,"")||st.title||"";
+    s.sv=s.sv||0;                                   // how many messages have been said so far
+    frame(c,s,`STORY · ${String(place||st.title||"").toUpperCase()}`,`
+    <section class="big schat" aria-label="The story as a chat">
+      <div class="ch-h">${names.slice(0,2).map((n,k)=>`<span class="av${k?" ov":""}" style="background:${col(n)}" aria-hidden="true">${esc(n.charAt(0).toUpperCase())}</span>`).join("")}
+        <div class="ch-n"><b>${esc(names.slice(0,2).join(" & "))}</b><span id="chs">online</span></div>
+        <button class="slw" id="spd" aria-pressed="${!!S.settings.slow}">${ICN.turtle?ICN.turtle(18):""}SLOWER</button></div>
+      <div class="ch-body dots" id="story" aria-live="polite">
+        <div class="sys"><b>${esc(place||st.title||"")}</b>${st.summary?`<br>${esc(st.summary)}`:""}</div>
       </div>
-      <div class="small mute">Tap a line to play the story from there. Point at an underlined word to see what it means; click it to hear it. Space bar: play / pause.</div>
-    </section>
-    <aside class="side lap-only" id="qzside"><div class="sd" id="qz"></div></aside>`,{next:"NEXT: SHADOW →",center:`<button class="ctr" id="all" aria-label="Play the whole story">${ICN.play(26,"#fff")}<span>PLAY</span></button>`});
-    const lines=$$(".ln");let pos=0,cur=-1;
-    const hi=i=>{lines.forEach((el,j)=>el.classList.toggle("now",j===i));$("#pm").style.width=(i<0?0:Math.round(100*(i+1)/lines.length))+"%"};
-    const cast=storyCast(L);
-    const who=i=>{const m=st.lines[i].t.match(/^([^:]{1,20}):/);return m?cast[m[1].trim()]:undefined};
-    const playIcon=()=>{$("#all").innerHTML=`${ICN.play(26,"#fff")}<span>${pos>0?"GO ON":"PLAY"}</span>`;$("#all").setAttribute("aria-label",pos>0?"Carry on with the story":"Play the whole story")};
-    // pause: stop, and remember the line we were on (play carries on from it)
-    const pause=()=>{playing=false;stopVoice();pos=Math.max(0,cur);playIcon()};
-    // play from line i to the end of the story
-    const playFrom=i=>{stopVoice();playing=true;$("#all").innerHTML=`${ICN.stop(22)}<span>PAUSE</span>`;$("#all").setAttribute("aria-label","Pause the story");const v=view;
+    </section>`,{one:true,next:"NEXT: SHADOW →",center:`<button class="ctr" id="all" aria-label="Play the story">${ICN.play(26,"#fff")}<span>PLAY</span></button>`});
+    const box=$("#story"),status=t=>{$("#chs").textContent=t};
+    const down=()=>{box.scrollTop=box.scrollHeight};
+    const bubble=(i,sec)=>{const [n,t]=split(st.lines[i].t),l=st.lines[i];
+      const d=document.createElement("div");d.className="msg"+(n===left?"":" r");d.dataset.l=i;
+      d.innerHTML=`${av(n)}<div class="bb2"><span class="nm">${esc(n)}</span><span class="tl">${markWords(t,nw)}</span>${l.r?`<span class="ro">${esc(l.r)}</span>`:""}
+        <div class="en2" hidden>${esc(l.m||"")}</div>
+        <div class="ft"><button class="pp" data-pl="${i}" aria-label="Play from this message">${ICN.play(11)}</button><span class="wave" aria-hidden="true">${bars(12,i+1)}</span><span class="tm">${sec?`0:${String(Math.max(1,Math.round(sec))).padStart(2,"0")}`:""}</span>
+        <button class="tb" data-tr="${i}" aria-pressed="false" aria-label="Show the English">${ICN.translate(16)}</button></div></div>`;
+      box.querySelector(".typing-m")?.remove();box.appendChild(d);wire(d);return d};
+    const typing=i=>{box.querySelector(".typing-m")?.remove();const n=split(st.lines[i].t)[0];
+      const d=document.createElement("div");d.className="msg typing-m"+(n===left?"":" r");d.innerHTML=`${av(n)}<span class="typing" aria-label="${esc(n)} is typing"><i></i><i></i><i></i></span>`;
+      box.appendChild(d);status(`${n} is typing…`);down()};
+    const mark=i=>{$$("#story .bb2").forEach(b=>b.classList.toggle("now",Number(b.closest(".msg").dataset.l)===i))};
+    const playIcon=()=>{$("#all").innerHTML=`${ICN.play(26,"#fff")}<span>${pos>0&&pos<st.lines.length?"GO ON":"PLAY"}</span>`;$("#all").setAttribute("aria-label",pos>0?"Carry on with the story":"Play the story")};
+    const pause=()=>{playing=false;stopVoice();pos=Math.max(0,cur);box.querySelector(".typing-m")?.remove();status("online");playIcon()};
+    // play from message i: the next person "types", then their message arrives as it is spoken
+    const playFrom=i=>{stopVoice();playing=true;$("#all").innerHTML=`${ICN.stop(22)}<span>PAUSE</span>`;$("#all").setAttribute("aria-label","Pause the story");const v=view;let tries=0;
       const go=i=>{if(!playing||v!==view)return;
-        if(i>=st.lines.length){playing=false;pos=0;cur=-1;if(v===view){hi(-1);playIcon();if(phone()&&quiz.length&&qi<quiz.length)openQuiz()}return}
-        cur=i;hi(i);lines[i].scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"});
-        // a line that isn't ready yet is waited for and tried again; the story never jumps past it
-        speak(stripSpeaker(st.lines[i].t),c.code,()=>{if(!playing||v!==view)return;tries=0;setTimeout(()=>go(i+1),st.lines[i+1]&&split(st.lines[i+1].t)[0]!==split(st.lines[i].t)[0]?420:220)},undefined,who(i),
+        if(i>=st.lines.length){playing=false;pos=0;cur=-1;mark(-1);status("online");playIcon();theEnd();return}
+        cur=i;const have=box.querySelector(`.msg[data-l="${i}"]`);if(!have)typing(i);else{mark(i);have.scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"})}
+        speak(stripSpeaker(st.lines[i].t),c.code,()=>{if(!playing||v!==view)return;tries=0;
+            setTimeout(()=>go(i+1),st.lines[i+1]&&split(st.lines[i+1].t)[0]!==split(st.lines[i].t)[0]?520:260)},undefined,who(i),
           ()=>{if(!playing||v!==view)return;
-            if(++tries<3){vstat(`Line ${i+1} is still loading · trying again…`);setTimeout(()=>go(i),1800);return}
-            tries=0;playing=false;pos=i;playIcon();vstat(`Couldn't get line ${i+1} just now. Tap PLAY to try again: the story carries on from this line.`,"bad")})};
-      let tries=0;go(i)};
+            if(++tries<3){vstat(`Message ${i+1} is still loading · trying again…`);setTimeout(()=>go(i),1800);return}
+            tries=0;playing=false;pos=i;box.querySelector(".typing-m")?.remove();status("online");playIcon();vstat(`Couldn't get message ${i+1} just now. Tap PLAY to try again: the story carries on from here.`,"bad")},
+          sec=>{if(v!==view)return;let d=box.querySelector(`.msg[data-l="${i}"]`);if(!d){d=bubble(i,sec);s.sv=Math.max(s.sv,i+1);save()}
+            mark(i);status(`${split(st.lines[i].t)[0]} is talking`);down()})};
+      go(i)};
     $("#all").onclick=()=>playing?pause():playFrom(pos);
-    // space bar: play / pause (not while typing or when a button has focus)
     const sv=view;document.addEventListener("keydown",function k(e){if(view!==sv)return document.removeEventListener("keydown",k);
       if(e.code!=="Space"||e.repeat||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName))return;e.preventDefault();$("#all").click()});
-    lines.forEach(el=>el.onclick=e=>{if(!e.target.closest(".w"))playFrom(Number(el.dataset.l))});
-    // word meanings: hover shows them silently; a click (when the story isn't playing) also says the word
-    const canHover=matchMedia("(hover:hover) and (pointer:fine)").matches;let hideT=0;
-    const pop=(el,g,say)=>{clearTimeout(hideT);const old=$(".pop");if(old){if(old.dataset.for===el.dataset.w&&!say)return;old.remove()}
-      const p=document.createElement("div");p.className="pop";p.setAttribute("role","dialog");p.dataset.for=el.dataset.w;
+    $("#spd").onclick=()=>{S.settings.slow=!S.settings.slow;save();$("#spd").setAttribute("aria-pressed",S.settings.slow)};
+    // a new phrase: its meaning, a speaker, save it
+    const pop=(el,g)=>{$(".pop")?.remove();const p=document.createElement("div");p.className="pop";p.setAttribute("role","dialog");
       const saved=c.bank.some(x=>x.front.toLowerCase()===g.w.toLowerCase());
-      p.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><b class="tl">${esc(g.w.toUpperCase())}</b><button class="lnk" data-say aria-label="Hear ${esc(g.w)}" style="color:#fff;display:inline-flex">${ICN.spk(18,"#fff")}</button></div><div>${esc(g.m)}</div><button class="lnk" data-save style="color:#fff;font-size:15px">${saved?"Saved in your phrase bank":"+ Save to phrase bank"}</button>`;
-      document.body.appendChild(p);const r=el.getBoundingClientRect();p.style.left=Math.min(innerWidth-p.offsetWidth-10,Math.max(10,r.left))+"px";p.style.top=(r.bottom+10)+"px";
+      p.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><b class="tl">${esc(g.w.toUpperCase())}</b><button class="lnk" data-say aria-label="Hear ${esc(g.w)}" style="color:#fff;display:inline-flex">${ICN.spk(18,"#fff")}</button></div><div>${esc(g.m)} · new today</div><button class="lnk" data-save style="color:#fff;font-size:15px">${saved?"Saved in your phrase bank":"+ Save to phrase bank"}</button>`;
+      document.body.appendChild(p);const r=el.getBoundingClientRect();p.style.left=Math.min(innerWidth-p.offsetWidth-10,Math.max(10,r.left))+"px";p.style.top=Math.min(innerHeight-p.offsetHeight-10,r.bottom+10)+"px";
       p.querySelector("[data-save]").onclick=()=>{addCard(c,g.w,g.m,{src:"story"});save();p.querySelector("[data-save]").textContent="Saved in your phrase bank"};
       p.querySelector("[data-say]").onclick=()=>{if(!playing)speak(g.w,c.code)};
-      if(canHover){p.onmouseenter=()=>clearTimeout(hideT);p.onmouseleave=()=>{hideT=setTimeout(()=>p.remove(),250)}}
-      if(say&&!playing)speak(g.w,c.code);
       setTimeout(()=>document.addEventListener("click",function f(e){if(!p.isConnected)return document.removeEventListener("click",f);if(!p.contains(e.target)&&e.target!==el){p.remove();document.removeEventListener("click",f)}}),0)};
-    $$(".w").forEach(el=>{const g=gl[el.dataset.w];
-      if(canHover){el.onmouseenter=()=>pop(el,g,false);el.onmouseleave=()=>{hideT=setTimeout(()=>{const p=$(".pop");if(p&&!p.matches(":hover"))p.remove()},250)}}
-      el.onclick=e=>{e.stopPropagation();pop(el,g,canHover)};          // laptop: click says it · phone: tap shows meaning + speaker button
-      el.onkeydown=e=>{if(e.key==="Enter")pop(el,g,true)}});
-    $("#tr").onclick=()=>{tr=!tr;$("#story").classList.toggle("trn",tr);$("#tr").textContent=tr?"ENGLISH: ON":"ENGLISH: OFF";$("#tr").setAttribute("aria-pressed",tr)};
-    $("#spd").onclick=()=>{S.settings.slow=!S.settings.slow;save();$("#spd").setAttribute("aria-pressed",S.settings.slow)};
-    // get every line ready now, so lines follow each other without waiting
+    const wire=d=>{
+      d.querySelector("[data-pl]").onclick=e=>{e.stopPropagation();playFrom(Number(d.dataset.l))};
+      d.querySelector("[data-tr]").onclick=e=>{e.stopPropagation();const b=e.currentTarget,en=d.querySelector(".en2"),on=en.hidden;en.hidden=!on;b.setAttribute("aria-pressed",on);b.classList.toggle("on",on);if(on&&d===box.lastElementChild)down()};
+      d.querySelectorAll(".w").forEach(el=>{el.onclick=e=>{e.stopPropagation();pop(el,nw[el.dataset.w])};el.onkeydown=e=>{if(e.key==="Enter")pop(el,nw[el.dataset.w])}})};
+    // the end: an English note, then the quiz happens in the chat
+    const asker=names[0]||"";
+    const say=(html,n,cls="")=>{const d=document.createElement("div");d.className="msg"+(n===left?"":" r")+" qm";d.innerHTML=`${av(n)}<div class="bb2 ${cls}">${html}</div>`;box.appendChild(d);down();return d};
+    const theEnd=()=>{if(box.querySelector(".sys.end"))return;
+      const e=document.createElement("div");e.className="sys end";e.innerHTML=`<b>The end</b> · ${st.lines.length} messages`;box.appendChild(e);down();ask()};
+    const ask=()=>{const old=$("#qz");if(old)old.removeAttribute("id");
+      if(!quiz.length)return;
+      if(qi>=quiz.length){s.st.quiz=[score,quiz.length];save();say(`You got <b>${score} out of ${quiz.length}</b>${score===quiz.length?". Perfect!":". Tap ▶ on a message to hear it again."}`,asker);return}
+      const q=quiz[qi];say(`${qi===0?"Quick question for you! ":""}${esc(q.q)}`,asker,"now");
+      const r=document.createElement("div");r.className="qrow";r.id="qz";r.innerHTML=q.o.map((o,oi)=>`<button class="rp" data-o="${oi}">${esc(o)}</button>`).join("");box.appendChild(r);down();
+      r.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const ok=Number(b.dataset.o)===Number(q.a);r.querySelectorAll("[data-o]").forEach(x=>x.disabled=true);
+        b.classList.add(ok?"ok":"no");if(ok)score++;else r.querySelector(`[data-o="${q.a}"]`).classList.add("ok");
+        say(ok?"Bravo!":`Not quite: it's “${esc(q.o[q.a])}”.`,asker);qi++;setTimeout(ask,650)})};
+    // coming back to this step: the chat is already there
+    for(let i=0;i<s.sv&&i<st.lines.length;i++)bubble(i);
+    if(s.sv>=st.lines.length){pos=0;theEnd()}else pos=s.sv;
+    playIcon();down();
+    // get every message ready now, then start the conversation
     st.lines.forEach((l,i)=>getClip(stripSpeaker(l.t),c.lang,0,who(i)).catch(()=>{}));
-    const openQuiz=()=>{const q=$("#qz");if(!q)return;const sh=sheet("Story quiz",q,()=>{const side=$("#qzside");if(side&&q)side.appendChild(q)})};
-    if($("#qzb"))$("#qzb").onclick=openQuiz;
-    const drawQ=()=>{
-      if(!quiz.length){$("#qz").innerHTML=`<h3>Listen twice</h3><p class="small">Play the story once with English off, then once with it on.</p>`;return}
-      if(qi>=quiz.length){s.st.quiz=[score,quiz.length];save();$("#qz").innerHTML=`<h3>Did you get it?</h3><div class="cap" style="font-size:54px;line-height:1;margin-top:8px">${score}/${quiz.length}</div><p class="small">${score===quiz.length?"Every question right!":"Tap the lines again to check the ones you missed."}</p>`;return}
-      const q=quiz[qi];
-      $("#qz").innerHTML=`<h3>Did you get it? · ${qi+1} of ${quiz.length}</h3><div style="font-size:19px;margin:8px 0">${esc(q.q)}</div><div style="display:flex;flex-direction:column;gap:8px">${q.o.map((o,oi)=>`<button class="opt" data-o="${oi}">${esc(o)}</button>`).join("")}</div><div id="qf" role="status" style="margin-top:10px"></div>`;
-      $$("#qz [data-o]").forEach(b=>b.onclick=()=>{
-        const ok=Number(b.dataset.o)===Number(q.a);$$("#qz [data-o]").forEach(x=>x.disabled=true);
-        b.classList.add(ok?"right":"wrong");if(ok){score++;b.innerHTML=tick(16)+" "+b.innerHTML}else $(`#qz [data-o="${q.a}"]`).classList.add("right");
-        $("#qf").innerHTML=`<div class="fix" style="margin-top:0"><b class="cap" style="font-size:20px;color:${ok?"#0a6b44":"#b01818"}">${ok?"RIGHT!":"NOT QUITE."}</b></div><button class="bt y" id="qn" style="margin-top:10px">${qi<quiz.length-1?"NEXT QUESTION":"SEE MY SCORE"}</button>`;
-        $("#qn").onclick=()=>{qi++;drawQ()};
-      });
-    };
-    drawQ();
+    if(s.sv<st.lines.length)setTimeout(()=>{if(!playing&&$("#all"))playFrom(pos)},700);
   });
 }
 
