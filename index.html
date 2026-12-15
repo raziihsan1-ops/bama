@@ -656,6 +656,25 @@ button.lsn.again:hover,button.lsn.again:focus-visible{box-shadow:5px 5px 0 #111;
 .schat .msg[data-l]+.msg[data-l].r,.schat .msg[data-l].r+.msg[data-l]:not(.r){margin-top:8px}
 @media (max-width:900px){.schat .msg{max-width:82%}}
 
+/* story chat, compact messages: just the text, with a small play (top corner) and translate (bottom corner) */
+.schat .bb2{position:relative;padding:8px 38px 8px 12px;min-height:76px;min-width:0}
+.schat .bb2 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.schat .bb2 .pp,.schat .bb2 .tb{position:absolute;right:7px;width:24px;height:24px;border-width:2px}
+.schat .bb2 .pp{top:7px;border-radius:50%}
+.schat .bb2 .tb{bottom:7px;border-radius:7px}
+.schat .bb2.qa{padding-right:12px;min-height:0}
+.schat .ch-body{gap:9px}
+
+/* phrase bank: several cards selected */
+.picked{outline:5px solid var(--red)!important;outline-offset:2px;position:relative}
+.picked::before{content:"✓";position:absolute;top:-10px;left:-10px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;border:3px solid #111;display:grid;place-items:center;font:700 15px sans-serif;z-index:2}
+body.picking .card,body.picking .bin-c{user-select:none;-webkit-user-select:none;cursor:pointer}
+.card,.bin-c{-webkit-touch-callout:none}
+.pkbar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:80;display:flex;align-items:center;gap:8px;background:#111;color:#fff;border:4px solid #111;box-shadow:5px 5px 0 var(--yel);padding:8px 10px;max-width:calc(100vw - 20px);box-sizing:border-box}
+.pkbar .cap{font-size:20px;color:var(--yel);white-space:nowrap;padding:0 4px}
+.pkbar .bt{min-height:42px;font-size:17px;padding:0 12px;white-space:nowrap}
+@media (max-width:900px){.pkbar{left:8px;right:8px;transform:none;bottom:calc(76px + env(safe-area-inset-bottom,0px));justify-content:space-between}.pkbar .cap{font-size:16px}.pkbar .bt{font-size:15px;padding:0 9px}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -1306,11 +1325,16 @@ function sheet(title,html,onClose){
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button,[role=button],.ln,[data-say]");if(b)VOICE.lastBtn={el:b,t:Date.now()}},true);
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("button"))VOICE.lastBtn={el:e.target.closest("button"),t:Date.now()}},true);
 
+// Gemini tends to put the right answer first: mix the options so it can be anywhere
+function shuffleQ(q){if(!q||!Array.isArray(q.o)||q.o.length<2)return q;const a=Number(q.a)||0;
+  const idx=q.o.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  return {...q,o:idx.map(i=>q.o[i]),a:idx.indexOf(a)}}
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
   {const c=course();if(c&&c.session&&c.session.replay)endReplay(c)}
-  document.body.dataset.mode="page";document.body.dataset.page=active||"";delete document.body.dataset.setsec;document.body.classList.remove("bin-on");
+  document.body.dataset.mode="page";document.body.dataset.page=active||"";delete document.body.dataset.setsec;document.body.classList.remove("bin-on");if(active!=="bank"){document.getElementById("pkbar")?.remove();document.body.classList.remove("picking");if(typeof bankView==="function"&&bankView.pk){bankView.pk.kind=null;bankView.pk.ids.clear()}}
   $$(".nav .bt").forEach(b=>{if(b.dataset.go===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const c=course();$("#iss").textContent=c?`ISSUE #${(c.sessions||0)+1}`:"ISSUE #1";
   window.scrollTo(0,0);
@@ -1760,7 +1784,7 @@ function markWords(text,gl){
 }
 function stepStory(c,s){
   lessonGate(c,s,"STORY",L=>{
-    const st=L.story,quiz=L.quiz||[];let playing=false,pos=0,cur=-1,qi=0,score=0;
+    const st=L.story;if(!s.qmix&&L.quiz){s.qmix=L.quiz.map(shuffleQ);save()}const quiz=s.qmix||[];let playing=false,pos=0,cur=-1,qi=0,score=0;
     const split=t=>{const m=t.match(/^([^:]{1,20}):\s*(.*)$/);return m?[m[1].trim(),m[2]]:["",t]};
     const cast=storyCast(L),names=Object.keys(cast);const left=names[0]||"";
     const who=i=>cast[split(st.lines[i].t)[0]];
@@ -1781,10 +1805,10 @@ function stepStory(c,s){
     const down=()=>{box.scrollTop=box.scrollHeight};
     const bubble=(i,sec)=>{const [n,t]=split(st.lines[i].t),l=st.lines[i];
       const d=document.createElement("div");d.className="msg"+(n===left?"":" r");d.dataset.l=i;
-      d.innerHTML=`${av(n)}<div class="bb2"><span class="nm">${esc(n)}</span><span class="tl">${markWords(t,nw)}</span>${l.r?`<span class="ro">${esc(l.r)}</span>`:""}
+      d.innerHTML=`${av(n)}<div class="bb2"><span class="sr">${esc(n)}: </span><span class="tl">${markWords(t,nw)}</span>${l.r?`<span class="ro">${esc(l.r)}</span>`:""}
         <div class="en2" hidden>${esc(l.m||"")}</div>
-        <div class="ft"><button class="pp" data-pl="${i}" aria-label="Play from this message">${ICN.play(11)}</button><span class="wave" aria-hidden="true">${bars(12,i+1)}</span><span class="tm">${sec?`0:${String(Math.max(1,Math.round(sec))).padStart(2,"0")}`:""}</span>
-        <button class="tb" data-tr="${i}" aria-pressed="false" aria-label="Show the English">${ICN.translate(16)}</button></div></div>`;
+        <button class="pp" data-pl="${i}" aria-label="Play from this message">${ICN.play(9)}</button>
+        <button class="tb" data-tr="${i}" aria-pressed="false" aria-label="Show the English">${ICN.translate(13)}</button></div>`;
       box.querySelector(".typing-m")?.remove();box.appendChild(d);wire(d);return d};
     const typing=i=>{box.querySelector(".typing-m")?.remove();const n=split(st.lines[i].t)[0];
       const d=document.createElement("div");d.className="msg typing-m"+(n===left?"":" r");d.innerHTML=`${av(n)}<span class="typing" aria-label="${esc(n)} is typing"><i></i><i></i><i></i></span>`;
@@ -1823,7 +1847,7 @@ function stepStory(c,s){
       d.querySelectorAll(".w").forEach(el=>{el.onclick=e=>{e.stopPropagation();pop(el,nw[el.dataset.w])};el.onkeydown=e=>{if(e.key==="Enter")pop(el,nw[el.dataset.w])}})};
     // the end: an English note, then the quiz happens in the chat
     const asker=names[0]||"";
-    const say=(html,n,cls="")=>{const d=document.createElement("div");d.className="msg"+(n===left?"":" r")+" qm";d.innerHTML=`${av(n)}<div class="bb2 ${cls}">${html}</div>`;box.appendChild(d);down();return d};
+    const say=(html,n,cls="")=>{const d=document.createElement("div");d.className="msg"+(n===left?"":" r")+" qm";d.innerHTML=`${av(n)}<div class="bb2 qa ${cls}">${html}</div>`;box.appendChild(d);down();return d};
     const theEnd=()=>{if(box.querySelector(".sys.end"))return;
       const e=document.createElement("div");e.className="sys end";e.innerHTML=`<b>The end</b> · ${st.lines.length} messages`;box.appendChild(e);down();ask()};
     const ask=()=>{const old=$("#qz");if(old)old.removeAttribute("id");
@@ -2115,7 +2139,7 @@ function bankView(){
   const weak=c.bank.filter(x=>strength(x)<=2).length;
   const FL=[["all","ALL"],["weak","WEAK FIRST"],["talk","FROM TALKS"],["new","NEW TODAY"]];
   app.innerHTML=`<div class="wrap bk-wrap">
-  <div class="bk-ph ph-only"><div class="bk-ph-t"><h1 class="cap">PHRASE BANK</h1><span class="small">${c.bank.length} phrases · ${weak} weak</span><button class="chip bk-binb" id="binb" aria-pressed="false">${ICN.bin(16,"#ffd400")} BIN (${c.bin.length})</button></div>
+  <div class="bk-ph ph-only"><div class="bk-ph-t"><h1 class="cap">PHRASE BANK</h1><span class="small">${c.bank.length} phrases · ${weak} weak · hold a card to select</span><button class="chip bk-binb" id="binb" aria-pressed="false">${ICN.bin(16,"#ffd400")} BIN (${c.bin.length})</button></div>
     <input type="search" class="bf" placeholder="Search phrases" aria-label="Search phrases">
     <div class="bk-fl" role="group" aria-label="Filter">${FL.map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${k==="all"}">${n}</button>`).join("")}</div></div>
   <div class="lap-only" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><h1 style="font-size:clamp(44px,6vw,64px);line-height:1">PHRASE BANK</h1><span>${c.bank.length} phrases · ${weak} weak</span>
@@ -2130,8 +2154,31 @@ function bankView(){
   <section class="binbar" aria-label="The bin">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${ICN.bin(26,"#ffd400")}<h2 style="font-size:28px;color:#ffd400">THE BIN · ${c.bin.length} RECENTLY DELETED</h2><span class="small">Kept for 30 days, then gone for good.</span>
     <button class="bt" id="empty" style="margin-left:auto;background:#111;color:#fff;border-color:#fff" ${c.bin.length?"":"disabled"}>EMPTY BIN</button></div>
-    <div class="bin-grid">${c.bin.slice().reverse().map(x=>`<div class="bin-c"><div style="font-size:17px"><s class="tl">${esc(x.front)}</s></div><div class="small">${esc(x.back)} · deleted ${x.deleted===today()?"today":daysBetween(x.deleted,today())+" days ago"}</div><button class="bt y" data-rs="${x.id}" style="align-self:flex-start;min-height:38px;font-size:17px">${ICN.undo()} RESTORE</button></div>`).join("")||'<div class="small">Nothing in the bin.</div>'}</div>
+    <div class="bin-grid">${c.bin.slice().reverse().map(x=>`<div class="bin-c" data-bid="${x.id}" tabindex="0"><div style="font-size:17px"><s class="tl">${esc(x.front)}</s></div><div class="small">${esc(x.back)} · deleted ${x.deleted===today()?"today":daysBetween(x.deleted,today())+" days ago"}</div><button class="bt y" data-rs="${x.id}" style="align-self:flex-start;min-height:38px;font-size:17px">${ICN.undo()} RESTORE</button></div>`).join("")||'<div class="small">Nothing in the bin.</div>'}</div>
   </section></div>`;
+  // hold a card to select several: delete (or restore from the bin) in one go
+  const pk=bankView.pk||(bankView.pk={kind:null,ids:new Set()});
+  const pbar=()=>{let b=$("#pkbar");if(!pk.kind){b&&b.remove();$$(".picked").forEach(x=>x.classList.remove("picked"));document.body.classList.remove("picking");return}
+    document.body.classList.add("picking");
+    if(!b){b=document.createElement("div");b.id="pkbar";b.className="pkbar";b.setAttribute("role","toolbar");b.setAttribute("aria-label","Selected phrases");document.body.appendChild(b)}
+    const n=pk.ids.size,bin=pk.kind==="bin";
+    b.innerHTML=`<b class="cap">${n} SELECTED</b><button class="bt" data-pk="all">ALL</button><button class="bt ${bin?"y":"r"}" data-pk="go" ${n?"":"disabled"}>${bin?`${ICN.undo()} RESTORE`:`${ICN.bin(18,"#fff")} DELETE`} (${n})</button><button class="bt" data-pk="x">CANCEL</button>`;
+    b.querySelector('[data-pk="x"]').onclick=()=>{pk.kind=null;pk.ids.clear();pbar()};
+    b.querySelector('[data-pk="all"]').onclick=()=>{(bin?$$("[data-bid]"):$$("#bl [data-id]")).forEach(el=>{pk.ids.add(el.dataset.bid||el.dataset.id);el.classList.add("picked")});pbar()};
+    b.querySelector('[data-pk="go"]').onclick=()=>{const ids=[...pk.ids];pk.kind=null;pk.ids.clear();pbar();
+      if(bin){const back=c.bin.filter(y=>ids.includes(y.id));c.bin=c.bin.filter(y=>!ids.includes(y.id));back.forEach(x=>{delete x.deleted;c.bank.push(x)});save();
+        bankView.bin=document.body.classList.contains("bin-on");bankView();toast(`${back.length} phrase${back.length===1?"":"s"} back in your phrase bank`)}
+      else{const gone=c.bank.filter(y=>ids.includes(y.id));c.bank=c.bank.filter(y=>!ids.includes(y.id));gone.forEach(x=>c.bin.push({...x,deleted:today()}));save();bankView();
+        toast(`${gone.length} phrase${gone.length===1?"":"s"} moved to the bin`,()=>{c.bin=c.bin.filter(y=>!ids.includes(y.id));gone.forEach(x=>c.bank.push(x));save();bankView()},"UNDO")}}};
+  const toggle=(el,id,kind)=>{if(pk.kind&&pk.kind!==kind){pk.ids.clear()}pk.kind=kind;if(pk.ids.has(id)){pk.ids.delete(id);el.classList.remove("picked")}else{pk.ids.add(id);el.classList.add("picked")}if(!pk.ids.size)pk.kind=null;pbar()};
+  const holdable=(el,id,kind,tap)=>{let t=null,x0=0,y0=0,held=false;
+    el.addEventListener("pointerdown",e=>{if(e.button>0||e.target.closest("button"))return;held=false;x0=e.clientX;y0=e.clientY;clearTimeout(t);t=setTimeout(()=>{held=true;navigator.vibrate&&navigator.vibrate(20);toggle(el,id,kind)},480)});
+    el.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>10)clearTimeout(t)});
+    ["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(t)));
+    el.addEventListener("contextmenu",e=>{if(phone())e.preventDefault()});
+    el.addEventListener("click",e=>{if(e.target.closest("button"))return;if(held){held=false;e.stopImmediatePropagation();return}
+      if(pk.kind){e.stopImmediatePropagation();toggle(el,id,kind);return}tap&&tap()},true);
+    if(pk.kind===kind&&pk.ids.has(id))el.classList.add("picked")};
   const toBin=id=>{const x=c.bank.find(y=>y.id===id);if(!x)return;c.bank=c.bank.filter(y=>y.id!==id);c.bin.push({...x,deleted:today()});save();
     bankView();toast(`"${esc(x.front)}" moved to the bin`,()=>{c.bin=c.bin.filter(y=>y.id!==id);c.bank.push(x);save();bankView()},"UNDO")};
   const detail=x=>{const d=$("#det");if(!x){d.innerHTML=`<div class="cap" style="font-size:36px">PICK A PHRASE</div><p>Tap any card to see it here.</p>`;return}
@@ -2150,6 +2197,7 @@ function bankView(){
     $$("#bl [data-id]").forEach(el=>{const open=()=>{sel=el.dataset.id;detail(c.bank.find(x=>x.id===sel));$$("#bl .card").forEach(k=>k.classList.toggle("on",k===el))};el.onclick=e=>{if(!e.target.closest("button"))open()};el.onkeydown=e=>{if(e.key==="Enter")open()}});
     $$("#bl [data-sp]").forEach(b=>b.onclick=()=>speak(c.bank.find(x=>x.id===b.dataset.sp).front,c.code));
     $$("#bl [data-del]").forEach(b=>b.onclick=()=>toBin(b.dataset.del));
+    $$("#bl [data-id]").forEach(el=>holdable(el,el.dataset.id,"bank"));
   };
   const binOn=on=>{document.body.classList.toggle("bin-on",on);$("#binb").setAttribute("aria-pressed",on);if(on)$$("[data-f]").forEach(x=>x.setAttribute("aria-pressed",false));$("#app").scrollTop=0};
   binOn(!!bankView.bin&&phone());bankView.bin=false;
@@ -2157,6 +2205,8 @@ function bankView(){
   $$("[data-f]").forEach(b=>b.onclick=()=>{binOn(false);filter=b.dataset.f;$$("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===filter));draw()});
   $$(".bf").forEach(i=>i.oninput=e=>{q=e.target.value;$$(".bf").forEach(x=>{if(x!==e.target)x.value=q});draw()});
   $$("[data-rs]").forEach(b=>b.onclick=()=>{const x=c.bin.find(y=>y.id===b.dataset.rs);c.bin=c.bin.filter(y=>y.id!==x.id);delete x.deleted;c.bank.push(x);save();bankView.bin=document.body.classList.contains("bin-on");bankView();toast(`"${esc(x.front)}" is back in your phrase bank`)});
+  $$("[data-bid]").forEach(el=>holdable(el,el.dataset.bid,"bin"));
+  pbar();
   $("#empty").onclick=e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed=1;b.textContent="SURE? CLICK AGAIN";return}c.bin=[];save();bankView.bin=document.body.classList.contains("bin-on");bankView()};
   draw();detail(c.bank.length?c.bank[c.bank.length-1]:null);if(c.bank.length)sel=c.bank[c.bank.length-1].id;draw();
 }
@@ -2393,7 +2443,7 @@ async function makeTest(c){
   const j=await gen(`Write a placement test for ${L}. The learner explains things in ${E}. Return only JSON {"questions":[exactly 12 items]}: 3 items for each level, in this order: A1, A1, A1, A2, A2, A2, B1, B1, B1, B2, B2, B2.
 Each item: {"lv":"A1","type":"listen" or "meaning" or "gap","say":"for listen and meaning: one natural ${L} sentence a native really says (short for A1, longer and richer for B2)",${rom?`"r":"romanization of say or q",`:""}"q":"for gap only: a natural ${L} sentence with ___ where one word or short phrase is missing","o":[4 options: for listen and meaning, 4 short ${E} meanings; for gap, 4 ${L} words or phrases],"a":index 0-3 of the right option}.
 Inside each level use each type once. Wrong options must be plausible (same topic, close meaning). Vary the position of the right answer. Everyday topics, real spoken language.`);
-  const qs=(j.questions||[]).filter(q=>q&&Array.isArray(q.o)&&q.o.length>=2&&(q.say||q.q));
+  const qs=(j.questions||[]).filter(q=>q&&Array.isArray(q.o)&&q.o.length>=2&&(q.say||q.q)).map(shuffleQ);
   if(qs.length<6)throw new Error("the test came back incomplete. Try again");
   qs.filter(q=>q.type==="listen"&&q.say).forEach(q=>getClip(q.say,c.lang,0).catch(()=>{}));
   return qs;
@@ -2563,7 +2613,7 @@ Phrases the learner learned in it: ${chapterPhrases(c).join(" | ")}
 Return only JSON {"questions":[exactly 10 items]}, mixing these types (2-3 of each): "listen" (they hear a ${L} sentence and choose its ${E} meaning), "meaning" (they read a ${L} sentence and choose its ${E} meaning), "gap" (a ${L} sentence with ___, choose the missing ${L} word or phrase), "reply" (someone says a ${L} line, choose the most natural ${L} reply).
 Each item: {"type":"…","say":"the ${L} sentence (listen, meaning, reply)","q":"gap only: the ${L} sentence with ___",${rom?`"r":"romanization",`:""}"o":[4 options],"a":index 0-3 of the right option,"phrase":"the chapter phrase this checks"}.
 Test exactly what this chapter taught, in new everyday sentences. Wrong options must be plausible. Vary the right answer's position.`);
-  const qs=(j.questions||[]).filter(q=>q&&Array.isArray(q.o)&&q.o.length>=2&&(q.say||q.q));
+  const qs=(j.questions||[]).filter(q=>q&&Array.isArray(q.o)&&q.o.length>=2&&(q.say||q.q)).map(shuffleQ);
   if(qs.length<5)throw new Error("the test came back incomplete. Try again");
   qs.filter(q=>(q.type==="listen"||q.type==="reply")&&q.say).forEach(q=>getClip(q.say,c.lang,0).catch(()=>{}));
   return qs;
