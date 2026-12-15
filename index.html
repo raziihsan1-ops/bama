@@ -592,6 +592,13 @@ details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;a
 .inst .xb{align-self:flex-end;margin-top:4px}
 @media (min-width:901px){.inst{left:auto;right:24px;bottom:24px;width:420px}}
 
+/* finished lessons on the course map can be done again */
+button.lsn.again{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+button.lsn.again:hover,button.lsn.again:focus-visible{box-shadow:5px 5px 0 #111;transform:translate(-2px,-2px)}
+.lsn.again .r{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lsn.again .ag{font-size:16px;color:#0a7d4f;white-space:nowrap}
+@media (max-width:900px){.lsn.again{grid-template-columns:40px minmax(0,1fr)}.lsn.again .r{grid-column:2;align-items:flex-start;flex-direction:row;gap:8px;align-items:baseline}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -1178,6 +1185,7 @@ function sheet(title,html,onClose){
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
+  {const c=course();if(c&&c.session&&c.session.replay)endReplay(c)}
   document.body.dataset.mode="page";document.body.dataset.page=active||"";delete document.body.dataset.setsec;document.body.classList.remove("bin-on");
   $$(".nav .bt").forEach(b=>{if(b.dataset.go===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const c=course();$("#iss").textContent=c?`ISSUE #${(c.sessions||0)+1}`:"ISSUE #1";
@@ -1445,14 +1453,14 @@ function ensureSession(c){
 }
 function session(){
   stopAll();
-  {const c0=course();if(c0&&c0.map&&c0.map.testDue&&!(c0.session&&c0.session.started===today()&&c0.session.step>0&&c0.session.step<6))return chapterTest(c0)}
+  {const c0=course();if(c0&&c0.map&&c0.map.testDue&&!(c0.session&&(c0.session.replay||(c0.session.started===today()&&c0.session.step>0&&c0.session.step<6))))return chapterTest(c0)}
   const c=course(),s=ensureSession(c);theme(c.lang);save();focusMode();
   if(s.step<=2&&S.settings.apiKey)loadLesson(c,s).then(L=>prefetchLesson(c,L)).catch(()=>{});
   [stepReview,stepPhrases,stepStory,stepShadow,stepSpeak,stepWrap][s.step](c,s);
 }
 function goStep(n){const c=course();if(c.session&&c.session.reviewOnly){c.session=null;save();return home()}c.session.step=n;save();session()}
 const nextStep=()=>goStep(course().session.step+1);
-const prevStep=()=>{const s=course().session;if(s.step===0)home();else goStep(s.step-1)};
+const prevStep=()=>{const c=course(),s=c.session;if(s.step===0||(s.replay&&s.step<=1)){endReplay(c);return s.replay?mapView(c):home()}goStep(s.step-1)};
 
 // the frame every step shares
 function frame(c,s,title,main,o={}){
@@ -1466,7 +1474,7 @@ function frame(c,s,title,main,o={}){
   <div class="fx-dock">
     <button class="dk" id="bk">${esc(o.back||"← BACK")}</button>${o.center||""}<button class="dk y" id="nx">${esc(o.next||"NEXT →")}</button>
   </div></div>`;
-  $("#exit").onclick=()=>{save();home()};
+  $("#exit").onclick=()=>{save();if(s.replay){endReplay(c);return mapView(c)}home()};
   $("#bk").onclick=o.onBack||prevStep;
   $("#nx").onclick=o.onNext||nextStep;
 }
@@ -1475,7 +1483,7 @@ function frame(c,s,title,main,o={}){
 const inflight=new Map();
 function loadLesson(c,s){
   if(s.lesson)return Promise.resolve(s.lesson);
-  const k=c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay);
+  const k=s.replay?c.lang+"|replay|"+s.replay.ch+"."+s.replay.ls:c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay);
   if(!inflight.has(k))inflight.set(k,makeLesson(c,s).finally(()=>inflight.delete(k)));
   return inflight.get(k);
 }
@@ -1489,14 +1497,17 @@ ${eps.map((e,i)=>`- Ep.${(c.series.length-eps.length)+i+1} "${e.t}" (${e.place})
 Write the NEXT episode: it continues from the last one (mention or follow on from what happened), uses the same main characters (pick 2 of them for the conversation; a new side character may join), and moves to a NEW situation and place that fits today's topic. Never repeat a previous episode's conversation or situation. It should feel like the next chapter of the same story, built on what the learner already knows.`;
 }
 async function makeLesson(c,s){
-  const t=topicOf(c),ph=PHASES[t.phase],L=c.lang,E=c.explain;
+  // replaying an old lesson that was never saved: write it for that lesson's place on the map
+  const mm=c.map,hold=mm&&s.replay?[mm.ch,mm.ls]:null;if(hold){mm.ch=s.replay.ch;mm.ls=s.replay.ls}
+  try{var t=topicOf(c)}finally{if(hold){mm.ch=hold[0];mm.ls=hold[1]}}
+  const ph=PHASES[t.phase],L=c.lang,E=c.explain;
   const known=c.bank.slice(-150).map(x=>x.front).join(" | ")||"(none yet: this is the very start)";
   const rom=NONLATIN.test(L)?`For every phrase, example and story line also include "r": a romanization.`:"";
   const prompt=`You write lessons for a personal ${L} course. The learner's explanation language is ${E}. Level: CEFR ${ph.cefr} (phase "${ph.name}"). Unit topic: "${t.name}". ${t.chapter?`TODAY'S LESSON, from the learner's personal course map: chapter ${t.chapter} "${t.chTitle}" (${t.cefr}), lesson ${t.part} of ${t.parts}: "${t.name}". Goal: ${t.can}. ${t.grammar?"Grammar focus: "+t.grammar+".":""} Key words to include: ${t.words}. ${typeof planBrief==="function"?planBrief(c)+" Use their interests in examples and the story where it fits.":""}`:`This is day ${c.unitDay} of ${DAYS_PER_UNIT} in the unit (day 1 = core basics of the topic, 2 = expand vocabulary, 3 = questions and reactions, 4 = past/future or a variation, 5 = review and a realistic conversation).`}
 ${dayNo(c)===1?"This is the learner's first ever lesson: in the tip, explain the most important sounds of "+L+" an English speaker gets wrong.":""}
 Phrases the learner already knows (reuse them so about 95% of the story is familiar; do not repeat them as new phrases): ${known}
 The story stars TODAY'S NEW PHRASES: use every one of the 8 new phrases in the story at least once, some twice, built around phrases they already know.
-${seriesBrief(c)}
+${s.replay?`THE STORY: a short stand-alone conversation between 2 friendly people about today's topic.`:seriesBrief(c)}
 Teach natural spoken ${L} that natives actually use in daily life, not textbook phrasing. The story is a real conversation between exactly 2 people who react to each other: short turns, natural reactions, small fillers and interjections natives use (the ${L} equivalents of "oh", "really?", "well…", "come on"), questions back, a little humour. It must sound like two people talking, never like a textbook dialogue or a speech. ${rom}
 Return only JSON in this shape:
 {"title":"short ${E} title","goal":"one ${E} sentence: what I can do after today",
@@ -1511,6 +1522,7 @@ Return only JSON in this shape:
   if(!j.phrases||!j.story)throw new Error("The lesson came back incomplete. Try again.");
   // remember this episode so tomorrow's story follows on from it
   c.series=c.series||[];
+  if(s.replay){s.lesson=j;saveLesson(c,s.replay.ch,s.replay.ls,j);save();prefetchLesson(c,j);return j}
   c.series.push({d:dayNo(c),t:j.story.title||"",sum:j.story.summary||"",place:j.story.place||"",cast:(j.story.speakers||[]).map(x=>x&&x.name).filter(Boolean)});
   c.series=c.series.slice(-30);
   s.lesson=j;save();prefetchLesson(c,j);return j;
@@ -1798,7 +1810,8 @@ function stepSpeak(c,s){
 /* ---------- 6 · wrap-up ---------- */
 function stepWrap(c,s){
   const t=today();
-  if(!s.counted){
+  if(!s.counted&&!s.replay){
+    if(c.map&&s.lesson)saveLesson(c,c.map.ch,c.map.ls,s.lesson);
     if(c.lastDone!==t){const gap=c.lastDone?daysBetween(c.lastDone,t):99;s.prevStreak=gap===1?(c.streak||0):0;c.streak=gap===1?(c.streak||0)+1:1;c.lastDone=t;c.days=[...new Set([...(c.days||[]),t])].slice(-60);s.award=awardCatchphrase(c)}
     c.sessions=(c.sessions||0)+1;s.counted=true;
     c.unitDay++;if(c.unitDay>DAYS_PER_UNIT){c.unitDay=1;c.unit=Math.min(c.unit+1,unitCount(c)-1)}
@@ -1808,8 +1821,8 @@ function stepWrap(c,s){
   const st=s.st,L=s.lesson||{},line=(L.phrases||[])[0];
   frame(c,s,"WRAP-UP",`
   <section class="big dots" style="background-color:#ffd400;justify-content:flex-start">
-    <div class="cap" style="font-size:clamp(56px,7vw,96px);line-height:.9">THAT'S A WRAP!</div>
-    <div style="font-size:20px">Day ${dayNo(c)-1} done. ${Math.round(st.minutes||0)} minutes of talking today.</div>
+    <div class="cap" style="font-size:clamp(56px,7vw,96px);line-height:.9">${s.replay?"PRACTICE DONE!":"THAT'S A WRAP!"}</div>
+    <div style="font-size:20px">${s.replay?`You replayed lesson ${s.replay.ls+1}. Practice only: your course stays where it was.`:`Day ${dayNo(c)-1} done.`} ${Math.round(st.minutes||0)} minutes of talking${s.replay?"":" today"}.</div>
     <div class="stats">
       <div class="stat"><div class="cap">${st.reviewed||0}</div><span>cards reviewed · ${st.knew||0} knew</span></div>
       <div class="stat"><div class="cap">${(L.phrases||[]).length}</div><span>new phrases</span></div>
@@ -1818,13 +1831,24 @@ function stepWrap(c,s){
       <div class="stat"><div class="cap">${st.shadow||0}</div><span>lines shadowed</span></div>
       <div class="stat"><div class="cap">${(st.fixes||[]).length}</div><span>fixes saved</span></div>
     </div>
-    <div style="margin-top:auto;background:#fff;border:4px solid #111;padding:12px 16px;font-size:17px"><b class="cap" style="font-size:20px">TOMORROW</b> · Unit ${c.unit+1}, day ${c.unitDay}: ${esc(topicOf(c).name)}.</div>
+    ${s.replay?"":`<div style="margin-top:auto;background:#fff;border:4px solid #111;padding:12px 16px;font-size:17px"><b class="cap" style="font-size:20px">TOMORROW</b> · Unit ${c.unit+1}, day ${c.unitDay}: ${esc(topicOf(c).name)}.</div>`}
   </section>
   <aside class="side">
     <div class="sd"><h3 style="color:#b01818">Your fixes from today</h3>${(st.fixes||[]).map(x=>`<div class="fix"><s class="tl">${esc(x.said)}</s> → <b class="tl">${esc(x.better)}</b></div>`).join("")||'<div class="small" style="margin-top:6px">No corrections today.</div>'}<div class="small" style="margin-top:8px">They come back in review.</div></div>
     ${line?`<div class="sd"><h3>Say it once more</h3><div class="small">Read today's key line out loud, then finish.</div><div style="margin-top:10px;display:flex;align-items:center;gap:12px;border:3px solid #111;background:#fff8e6;padding:12px 14px"><button class="circ" id="once" aria-label="Play">${ICN.spk()}</button><span class="tl" style="font-size:22px">${esc(line.t)}</span></div></div>`:""}
-  </aside>`,{back:"← SPEAK",next:"FINISH →",onNext:()=>{s.step=6;save();dayComplete(c,s)}});
+  </aside>`,{back:"← SPEAK",next:"FINISH →",onNext:()=>{if(s.replay){endReplay(c);toast("Practice done. Your course is where you left it.");return mapView(c)}s.step=6;save();dayComplete(c,s)}});
   if(line)$("#once").onclick=()=>speak(line.t,c.code);
+}
+
+/* ---------- replay a finished lesson (practice only) ---------- */
+function saveLesson(c,ch,ls,L){const k=ch+"."+ls;idbPut("lesson|"+c.lang+"|"+k,L);c.saved=c.saved||[];if(!c.saved.includes(k))c.saved.push(k)}
+function endReplay(c){if(!c||!c.session||!c.session.replay)return;c.session=c.held||null;delete c.held;save()}
+async function replayLesson(c,ch,ls){
+  stopAll();
+  const L=await idbGet("lesson|"+c.lang+"|"+ch+"."+ls);
+  if(!(c.session&&c.session.replay))c.held=c.session||null;
+  c.session={replay:{ch,ls},started:today(),step:1,lesson:L||null,st:{reviewed:0,knew:0,quiz:[0,0],shadow:0,minutes:0,fixes:[]}};
+  save();session();
 }
 
 /* ---------- catchphrase rules ----------
@@ -2533,7 +2557,8 @@ function mapView(c,o={}){
   if(!m){home();return}
   if(m.chapters[m.ch]?.rough&&!m.planning)planNextChapter(c).then(()=>{if(view&&$("#map-page"))mapView(c,o)});
   const ch=m.chapters[m.ch]||{},ls=ch.lessons||[],nowI=m.ls;
-  const lessonRow=(x,i)=>{const cls=i<nowI?"done":i===nowI&&!m.testDue?"now":"";
+  const lessonRow=(x,i)=>{const cls=i<nowI?"done":i===nowI&&!m.testDue?"now":"",kept=(c.saved||[]).includes(m.ch+"."+i);
+    if(i<nowI)return `<button class="lsn done again" data-again="${i}" aria-label="Do lesson ${i+1} again: ${esc(x.t||"")}"><span class="n">${tick(18)}</span><div><b>${esc(x.t||"")}</b><small>${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r"><span class="cap ag">DO IT AGAIN ↻</span><span class="small">${kept?"instant":"Bama writes it again"}</span></span></button>`;
     return `<div class="lsn ${cls}"><span class="n">${i<nowI?tick(18):i+1}</span><div><b>${esc(x.t||"")}</b><small>${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r">${i===nowI?"TODAY<br>":""}<span class="tl">${esc(x.words||"")}</span></span></div>`};
   const rough=m.chapters.slice(m.ch+1).map((x,k)=>`<div class="chap ${x.rough?"":"set"}"><div class="cap">CHAPTER ${m.ch+k+2}</div><div class="t">${esc(x.title)}</div><small>${esc(x.cefr||"")} · ${x.rough?"rough plan":"planned"}</small></div>`).join("");
   const LV=["A1","A2","B1","B2"],lvNow=(ch.cefr||p.level||"A1").replace("A0","A1").slice(0,2);
@@ -2570,6 +2595,7 @@ function mapView(c,o={}){
     </aside>
   </div>
   <div class="pin-b ph-only">${o.first?`<button class="bt r big" id="mp-start2">START LESSON 1 →</button>`:m.testDue?`<button class="bt r big" id="mp-test2">CHAPTER TEST →</button>`:`<button class="bt r big" id="mp-start2">START LESSON ${Math.min(nowI+1,ls.length||CH_LEN)} →</button>`}</div></div>`;
+  $$("[data-again]").forEach(b=>b.onclick=()=>replayLesson(c,m.ch,+b.dataset.again));
   $$("[data-mt]").forEach(b=>b.onclick=()=>{$(".map-grid").dataset.mtabOn=b.dataset.mt;$$("[data-mt]").forEach(x=>x.setAttribute("aria-selected",x===b));$("#app").scrollTop=0});
   if($("#mp-start2"))$("#mp-start2").onclick=()=>{c.session=null;save();session()};
   if($("#mp-test2"))$("#mp-test2").onclick=()=>chapterTest(c);
