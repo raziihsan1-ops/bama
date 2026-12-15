@@ -707,6 +707,13 @@ body{overflow-wrap:break-word}
 .iss-c .nm.nl{font-family:inherit;font-weight:700;font-size:17px;letter-spacing:0;line-height:1.35}
 .tiles .tile .nat{display:block;max-width:100%;overflow:hidden}
 
+/* 3 listens per new phrase */
+.h3{display:inline-flex;gap:4px;vertical-align:middle}.h3 i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;display:block;box-sizing:border-box}
+.h3 i.on{background:var(--yel);border-color:#111}
+.h3w{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#111;border:3px solid #111;padding:3px 10px}
+.h3w .h3 i{border-color:#111}
+.plist button{display:flex;align-items:center;justify-content:space-between;gap:8px}.plist .h3 i{width:9px;height:9px}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -729,7 +736,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 16:29";
+const BAMA_VERSION="15 Dec 2026 · 17:23";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1164,11 +1171,18 @@ async function genParts(parts){
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").replace(/^```(json)?|```$/g,"").trim();
   return JSON.parse(txt);
 }
+// lessons and plans follow a fixed recipe: no need for Gemini to "think" first (much faster)
+function thinkOff(m){if(VOICE.noThinkOff?.[m])return {};
+  if(/gemini-3/.test(m))return {thinkingConfig:{thinkingLevel:"low"}};
+  if(/pro/.test(m))return {thinkingConfig:{thinkingBudget:128}};
+  return {thinkingConfig:{thinkingBudget:0}}}
 async function gen(prompt){
   const m=S.settings.textModel||"gemini-flash-latest";
   const r=await fetch(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.8}})});
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.8,...thinkOff(m)}})});
   const j=await r.json();
+  // a model that can't switch thinking off says so: remember, and ask again without it
+  if(!r.ok&&/thinking/i.test(j.error?.message||"")&&!VOICE.noThinkOff?.[m]){VOICE.noThinkOff={...(VOICE.noThinkOff||{}),[m]:1};return gen(prompt)}
   if(!r.ok)throw new Error(j.error?.message||"Request failed");
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").replace(/^```(json)?|```$/g,"").trim();
   return JSON.parse(txt);
@@ -1598,7 +1612,8 @@ function settings(first,setSec){
       <button role="radio" data-vo="device" aria-checked="${st.voice==="device"}"><span class="cap">THIS DEVICE'S VOICE</span>Instant and works offline, but sounds poor for some languages.</button></div>
     <label class="l" for="s-tts">Gemini pronunciation model</label><select id="s-tts"><option value="${esc(st.ttsModel||"")}">${esc(st.ttsModel||"Use the voice tutor model")}</option></select>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label>
-    <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-sfx" ${st.sfx!==false?"checked":""}> Sound effects on the streak screen</label></${first?"details":"div"}></section>
+    <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-sfx" ${st.sfx!==false?"checked":""}> Sound effects on the streak screen</label>
+    <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-l3" ${st.listen3!==false?"checked":""}> Hear each new phrase 3 times before moving on</label></${first?"details":"div"}></section>
   <div class="pin-b set-save"><button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></div>
   ${first?"":`<section class="pn pad set-sec" data-sec="look" style="margin-top:22px">${back}<h2 style="font-size:26px">Look</h2>
     <p class="small" style="margin-top:6px">Full colour, or black &amp; white like the first comics.</p>
@@ -1655,7 +1670,7 @@ function settings(first,setSec){
     go();
   };
   $("#s-save").onclick=()=>{
-    st.apiKey=cleanKey($("#s-key").value);st.textModel=$("#s-text").value;st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
+    st.apiKey=cleanKey($("#s-key").value);st.textModel=$("#s-text").value;st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.listen3=$("#s-l3")?$("#s-l3").checked:st.listen3;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
     if(!st.liveModel){$("#s-msg").innerHTML='<span class="err">Click "Save key and load models" first.</span>';return}
     save();home();
@@ -1729,17 +1744,32 @@ const inflight=new Map();
 // shorter stories for beginners: about a minute of listening at A1
 function storyLen(c){const lv=levelOf(c);return lv==="A1"?"6-8 items, each at most 8 words,":lv==="A2"?"8-10 items, each at most 12 words,":"10-12 items"}
 function lessonKey(c){return c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay)}
+// a lesson is written in two parts: the 8 phrases first (quick), then story, quiz, shadowing and role-play
+function lessonSlot(c,s){return s.replay?c.lang+"|replay|"+s.replay.ch+"."+s.replay.ls:lessonKey(c)}
 function loadLesson(c,s){
   if(s.lesson)return Promise.resolve(s.lesson);
+  if(!s.replay)s.lk=lessonKey(c);
   // after "reset for testing": reuse the lesson already written for this place on the map
   if(!s.replay&&c.reuse&&c.map&&(c.saved||[]).includes(c.map.ch+"."+c.map.ls)){
     return idbGet("lesson|"+c.lang+"|"+c.map.ch+"."+c.map.ls).then(L=>{if(L&&!s.lesson){s.lesson=L;save();prefetchLesson(c,L);return L}c.saved=(c.saved||[]).filter(k=>k!==c.map.ch+"."+c.map.ls);save();return loadLesson(c,s)})}
   // today's lesson may already be written (prepared ahead): use it
   if(!s.replay&&c.pre&&c.pre.k===lessonKey(c)&&c.pre.t===topicOf(c).name&&!inflight.has(c.pre.k)){
     const k=c.pre.k;return idbGet("pre|"+k).then(L=>{if(L&&!s.lesson){s.lesson=L;delete c.pre;save();prefetchLesson(c,L);return L}delete c.pre;save();return loadLesson(c,s)})}
-  const k=s.replay?c.lang+"|replay|"+s.replay.ch+"."+s.replay.ls:c.lang+"|"+(c.map?"m"+c.map.ch+"."+c.map.ls+"."+(c.map.done||0):c.unit+"|"+c.unitDay);
-  if(!inflight.has(k))inflight.set(k,makeLesson(c,s).finally(()=>inflight.delete(k)));
-  return inflight.get(k).then(L=>{if(!s.lesson){s.lesson=L;save()}return L});
+  const k=lessonSlot(c,s);
+  if(!inflight.has(k)){const w=writeLesson(c,s);inflight.set(k,w);w.full.catch(()=>{}).finally(()=>inflight.delete(k))}
+  const w=inflight.get(k);
+  // joined a lesson already being written (prepared ahead): take its story too when it's done
+  w.full.then(F=>{if(F&&!F.partial&&(!s.lesson||s.lesson.partial)){s.lesson=F;save()}}).catch(()=>{});
+  return w.ph.then(L=>{if(!s.lesson){s.lesson=L;save()}return s.lesson});
+}
+// the whole lesson (story and the rest): waits for part 2 if it's still being written
+function fullLesson(c,s){
+  return loadLesson(c,s).then(L=>{
+    if(!L.partial)return L;
+    const k=lessonSlot(c,s);
+    if(inflight.has(k))return inflight.get(k).full.then(F=>{if(s.lesson&&s.lesson.partial&&F&&!F.partial){s.lesson=F;save()}return s.lesson});
+    // part 2 never finished (app closed meanwhile): write it now
+    const full=makeRest(c,s,L);inflight.set(k,{ph:Promise.resolve(L),full});full.catch(()=>{}).finally(()=>inflight.delete(k));return full.then(()=>s.lesson)});
 }
 /* write the next lesson (and record its voices) in the background, so START opens straight away */
 function prepareNext(c){
@@ -1747,9 +1777,13 @@ function prepareNext(c){
   if(!c||!S.settings.apiKey||!c.map||c.map.testDue||(c.session&&c.session.step>0&&c.session.step<6&&!c.session.replay))return;
   const k=lessonKey(c),t=topicOf(c).name;
   if((c.pre&&c.pre.k===k&&c.pre.t===t)||inflight.has(k))return;
+  // today's session (or the one paused for a replay) already has this lesson; never prepare during a replay
+  if(c.session&&c.session.replay)return;
+  if([c.session,c.held].some(x=>x&&!x.replay&&x.lk===k&&x.lesson))return;
   const s2={};
-  inflight.set(k,makeLesson(c,s2).then(L=>{idbPut("pre|"+k,L);c.pre={k,t};save();return L}).finally(()=>inflight.delete(k)));
-  inflight.get(k).catch(()=>{});
+  const w=writeLesson(c,s2);
+  const full=w.full.then(L=>{idbPut("pre|"+k,L);c.pre={k,t};save();return L});
+  inflight.set(k,{ph:w.ph,full});full.catch(()=>{}).finally(()=>inflight.delete(k));
 }
 // the ongoing story: same people you get to know, a new episode every day
 function seriesBrief(c){
@@ -1760,45 +1794,65 @@ function seriesBrief(c){
 ${eps.map((e,i)=>`- Ep.${(c.series.length-eps.length)+i+1} "${e.t}" (${e.place}): ${e.sum}`).join("\n")}
 Write the NEXT episode: it continues from the last one (mention or follow on from what happened), uses the same main characters (pick 2 of them for the conversation; a new side character may join), and moves to a NEW situation and place that fits today's topic. Never repeat a previous episode's conversation or situation. It should feel like the next chapter of the same story, built on what the learner already knows.`;
 }
-async function makeLesson(c,s){
+function lessonBrief(c,s){
   // replaying an old lesson that was never saved: write it for that lesson's place on the map
   const mm=c.map,hold=mm&&s.replay?[mm.ch,mm.ls]:null;if(hold){mm.ch=s.replay.ch;mm.ls=s.replay.ls}
   try{var t=topicOf(c)}finally{if(hold){mm.ch=hold[0];mm.ls=hold[1]}}
   const ph=PHASES[t.phase],L=c.lang,E=c.explain;
   const known=c.bank.slice(-150).map(x=>x.front).join(" | ")||"(none yet: this is the very start)";
   const rom=NONLATIN.test(L)?`For every phrase, example and story line also include "r": a romanization.`:"";
-  const prompt=`You write lessons for a personal ${L} course. The learner's explanation language is ${E}. Level: CEFR ${ph.cefr} (phase "${ph.name}"). Unit topic: "${t.name}". ${t.chapter?`TODAY'S LESSON, from the learner's personal course map: chapter ${t.chapter} "${t.chTitle}" (${t.cefr}), lesson ${t.part} of ${t.parts}: "${t.name}". Goal: ${t.can}. ${t.grammar?"Grammar focus: "+t.grammar+".":""} Key words to include: ${t.words}. ${typeof planBrief==="function"?planBrief(c)+" Use their interests in examples and the story where it fits.":""}`:`This is day ${c.unitDay} of ${DAYS_PER_UNIT} in the unit (day 1 = core basics of the topic, 2 = expand vocabulary, 3 = questions and reactions, 4 = past/future or a variation, 5 = review and a realistic conversation).`}
+  return {t,L,E,rom,head:`You write lessons for a personal ${L} course. The learner's explanation language is ${E}. Level: CEFR ${ph.cefr} (phase "${ph.name}"). Unit topic: "${t.name}". ${t.chapter?`TODAY'S LESSON, from the learner's personal course map: chapter ${t.chapter} "${t.chTitle}" (${t.cefr}), lesson ${t.part} of ${t.parts}: "${t.name}". Goal: ${t.can}. ${t.grammar?"Grammar focus: "+t.grammar+".":""} Key words to include: ${t.words}. ${typeof planBrief==="function"?planBrief(c)+" Use their interests in examples and the story where it fits.":""}`:`This is day ${c.unitDay} of ${DAYS_PER_UNIT} in the unit (day 1 = core basics of the topic, 2 = expand vocabulary, 3 = questions and reactions, 4 = past/future or a variation, 5 = review and a realistic conversation).`}
 ${dayNo(c)===1?"This is the learner's first ever lesson: in the tip, explain the most important sounds of "+L+" an English speaker gets wrong.":""}
 Phrases the learner already knows (reuse them so about 95% of the story is familiar; do not repeat them as new phrases): ${known}
 The story stars TODAY'S NEW PHRASES: use every one of the 8 new phrases in the story at least once, some twice, built around phrases they already know.
 ${s.replay?`THE STORY: a short stand-alone conversation between 2 friendly people about today's topic.`:seriesBrief(c)}
 Teach natural spoken ${L} that natives actually use in daily life, not textbook phrasing. The story is a real conversation between exactly 2 people who react to each other: short turns, natural reactions, small fillers and interjections natives use (the ${L} equivalents of "oh", "really?", "well…", "come on"), questions back, a little humour. It must sound like two people talking, never like a textbook dialogue or a speech. ${rom}
-Return only JSON in this shape:
+`};
+}
+function writeLesson(c,s){const ph=makePhrases(c,s);return {ph,full:ph.then(A=>makeRest(c,s,A))}}
+async function makeLesson(c,s){return writeLesson(c,s).full}
+// part 1: today's 8 phrases and the tip (a few seconds); their voices are recorded straight away
+async function makePhrases(c,s){
+  const {L,E,rom,head}=lessonBrief(c,s);
+  const j=await gen(head+`Return only JSON in this shape:
 {"title":"short ${E} title","goal":"one ${E} sentence: what I can do after today",
-"phrases":[8 items {"t":"${L} phrase","m":"natural ${E} meaning","p":"simple pronunciation guide in ${E} spelling, like zhuh mah-pell","lit":"word-by-word ${E}, or empty","reg":"casual|neutral|formal","note":"short ${E} usage tip or empty","ex":"short ${L} example sentence using it","exm":"${E} translation of the example"}],
-"tip":{"title":"${E}","body":"2-4 ${E} sentences about one grammar or pronunciation point used in today's phrases"},
-"story":{"title":"short ${E} title","summary":"one ${E} sentence: what happens in this episode","place":"short ${E} name of the place, like At the café","speakers":[2 items {"name":"short first name exactly as used before the colon","g":"f or m"}],"lines":[${storyLen(c)} {"t":"Name: ${L} line","m":"${E} translation"}]},
+"phrases":[8 items {"t":"${L} phrase","m":"natural ${E} meaning","p":"simple pronunciation guide in ${E} spelling, like zhuh mah-pell","lit":"word-by-word ${E}, or empty","reg":"casual|neutral|formal","note":"short ${E} usage tip or empty","ex":"short ${L} example sentence using it","exm":"${E} translation of the example"${rom?',"r":"romanization"':""}}],
+"tip":{"title":"${E}","body":"2-4 ${E} sentences about one grammar or pronunciation point used in today's phrases"}}`);
+  if(!Array.isArray(j.phrases)||!j.phrases.length)throw new Error("The phrases came back incomplete. Try again.");
+  const A={...j,partial:true};
+  if(!s.lesson||s.lesson.partial)s.lesson=A;save();prefetchLesson(c,A);return A;
+}
+// part 2: the story (starring today's phrases), quiz, shadowing lines and role-play, written while you learn the phrases
+async function makeRest(c,s,A){
+  const {L,E,head}=lessonBrief(c,s);
+  const list=A.phrases.map((p,i)=>`${i+1}. ${p.t} (${p.m})`).join("\n");
+  const j=await gen(head+`TODAY'S 8 NEW PHRASES are already written. Use exactly these:
+${list}
+Return only JSON in this shape:
+{"story":{"title":"short ${E} title","summary":"one ${E} sentence: what happens in this episode","place":"short ${E} name of the place, like At the café","speakers":[2 items {"name":"short first name exactly as used before the colon","g":"f or m"}],"lines":[${storyLen(c)} {"t":"Name: ${L} line","m":"${E} translation"}]},
 "glossary":[8-14 items {"w":"a word or short chunk exactly as written in the story","m":"${E} meaning"}],
 "quiz":[3 items {"q":"${E} question about the story","o":["4 ${E} options"],"a":0}],
 "shadow":[3 indexes of short story lines good to repeat aloud],
-"roleplay":{"scenario":"${E}: the situation","tutor_role":"${E}: who the tutor plays","goals":["3 things I should say, in ${E}"]}}`;
-  const j=await gen(prompt);
-  if(!j.phrases||!j.story)throw new Error("The lesson came back incomplete. Try again.");
+"roleplay":{"scenario":"${E}: the situation","tutor_role":"${E}: who the tutor plays","goals":["3 things I should say, in ${E}"]}}`);
+  if(!j.story||!Array.isArray(j.story.lines))throw new Error("The story came back incomplete. Try again.");
+  const full={...A,...j};delete full.partial;
+  if(s.replay){s.lesson=full;saveLesson(c,s.replay.ch,s.replay.ls,full);save();prefetchLesson(c,full);return full}
   // remember this episode so tomorrow's story follows on from it
   c.series=c.series||[];
-  if(s.replay){s.lesson=j;saveLesson(c,s.replay.ch,s.replay.ls,j);save();prefetchLesson(c,j);return j}
   c.series.push({d:dayNo(c),t:j.story.title||"",sum:j.story.summary||"",place:j.story.place||"",cast:(j.story.speakers||[]).map(x=>x&&x.name).filter(Boolean)});
   c.series=c.series.slice(-30);
-  s.lesson=j;save();prefetchLesson(c,j);return j;
+  if(!s.lesson||s.lesson.partial||s.lesson.phrases===A.phrases)s.lesson=full;save();prefetchLesson(c,full);return full;
 }
-function lessonGate(c,s,title,render){
-  if(s.lesson)return render(s.lesson);
-  frame(c,s,title,`<section class="big dots" style="align-items:center;text-align:center"><div class="cap" style="font-size:clamp(44px,6vw,80px);line-height:1">COOKING UP TODAY'S ISSUE…</div><p>Your tutor is writing today's phrases and story.</p><div class="wave" id="ld" style="max-width:420px;width:100%;color:#1f3cff;justify-content:center">${"<i></i>".repeat(24)}</div></section>`,{one:true});
+function lessonGate(c,s,title,render,part="full"){
+  const ready=s.lesson&&(part==="ph"||!s.lesson.partial);
+  if(ready)return render(s.lesson);
+  const ph=part==="ph";
+  frame(c,s,title,`<section class="big dots" style="align-items:center;text-align:center"><div class="cap" style="font-size:clamp(40px,6vw,76px);line-height:1">${ph?"WRITING TODAY'S PHRASES…":"FINISHING YOUR STORY…"}</div><p>${ph?"Bama is writing today's 8 new phrases. They appear the moment they're ready.":"Bama is writing the rest of today's lesson. Almost there."}</p><div class="wave" id="ld" style="max-width:420px;width:100%;color:#1f3cff;justify-content:center">${"<i></i>".repeat(24)}</div><p class="small" id="ldt">0 s</p></section>`,{one:true});
   $("#nx").disabled=true;
-  const v=view,still=()=>v===view;
-  const bars=$$("#ld i");let t=0;const tm=setInterval(()=>{if(!still())return clearInterval(tm);t++;bars.forEach((b,i)=>b.style.height=(8+Math.abs(Math.sin(t/3+i/2))*40)+"px")},90);
-  loadLesson(c,s).then(L=>{clearInterval(tm);if(still())render(L)}).catch(e=>{clearInterval(tm);if(!still())return;
-    frame(c,s,title,`<section class="big"><div class="cap" style="font-size:44px">COULDN'T WRITE THE LESSON</div><p class="err">${esc(e.message)}</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="bt r" id="retry">TRY AGAIN</button><button class="bt" id="toset">CHECK SETTINGS</button></div></section>`,{one:true});
+  const v=view,still=()=>v===view,t0=Date.now();
+  const bars=$$("#ld i");let t=0;const tm=setInterval(()=>{if(!still())return clearInterval(tm);t++;bars.forEach((b,i)=>b.style.height=(8+Math.abs(Math.sin(t/3+i/2))*40)+"px");if($("#ldt"))$("#ldt").textContent=Math.round((Date.now()-t0)/1000)+" s"},90);
+  (ph?loadLesson(c,s):fullLesson(c,s)).then(L=>{clearInterval(tm);if(still())render(s.lesson||L)}).catch(e=>{clearInterval(tm);if(!still())return;
+    frame(c,s,title,`<section class="big"><div class="cap" style="font-size:44px">COULDN'T WRITE THE LESSON</div><p class="err">${esc(isNetErr(e)?NET_HELP:e.message)}</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="bt r" id="retry">TRY AGAIN</button><button class="bt" id="toset">CHECK SETTINGS</button></div></section>`,{one:true});
     $("#retry").onclick=session;$("#toset").onclick=()=>settings()});
 }
 
@@ -1838,13 +1892,20 @@ function stepReview(c,s){
 
 /* ---------- 2 · new phrases ---------- */
 function stepPhrases(c,s){
+  if(s.lesson&&s.lesson.partial)fullLesson(c,s).catch(()=>{});
   lessonGate(c,s,"NEW PHRASES",L=>{
     const P=L.phrases;let i=s.pi||0;const seen=new Set([i]);
+    // hear every new phrase 3 times (NORMAL or SLOW both count); not in replays
+    const rule=!s.replay&&S.settings.listen3!==false;s.hc=s.hc||{};
+    const heard=j=>s.hc[j]||0,left=j=>Math.max(0,3-heard(j));
+    const dots=j=>`<span class="h3" aria-label="Heard ${Math.min(3,heard(j))} of 3 times">${[0,1,2].map(k=>`<i class="${k<heard(j)?"on":""}"></i>`).join("")}</span>`;
     const draw=()=>{
       const p=P[i];s.pi=i;seen.add(i);save();
+      const firstShort=P.findIndex((_,j)=>left(j)>0);
+      const nextLabel=!rule?(i<P.length-1?"NEXT →":"NEXT: STORY →"):left(i)>0?`▶ HEAR IT ${left(i)} MORE`:i<P.length-1?"NEXT →":firstShort>=0?`BACK TO PHRASE ${firstShort+1} →`:"NEXT: STORY →";
       frame(c,s,`NEW PHRASES · ${i+1} OF ${P.length}`,`
       <section class="big dots" style="background-color:var(--lc);color:#fff">
-        <span class="tag" style="align-self:flex-start">NEW · ${esc(topicOf(c).name.toUpperCase())}${p.reg?" · "+esc(p.reg.toUpperCase()):""}</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="tag">NEW · ${esc(topicOf(c).name.toUpperCase())}${p.reg?" · "+esc(p.reg.toUpperCase()):""}</span>${rule?`<span class="h3w" id="h3">${dots(i)}<span class="small">${left(i)?`hear it ${left(i)} more time${left(i)>1?"s":""}`:"heard 3 times ✓"}</span></span>`:""}</div>
         <div class="ph-big tl">${esc(p.t)}</div>
         ${p.r?`<div style="font-size:20px">${esc(p.r)}</div>`:""}${p.p?`<div style="font-size:18px">${esc(p.p)}</div>`:""}
         <div style="background:#fff;color:#111;border:4px solid #111;padding:14px 18px;display:flex;flex-direction:column;gap:6px">
@@ -1858,17 +1919,27 @@ function stepPhrases(c,s){
         <div class="sd lap-only" style="display:flex;flex-direction:column;gap:10px"><h3>Hear it</h3>
           <button class="dk" id="hn" style="width:100%">${ICN.spk()} NORMAL</button><button class="dk" id="hs" style="width:100%">${ICN.slow()} SLOW</button>
           <div class="small">Say it out loud 3 times before you go on.</div></div>
-        <div class="sd lap-only"><h3>Today's ${P.length} phrases</h3><div class="plist">${P.map((x,j)=>`<button data-j="${j}" class="${j===i?"now":seen.has(j)?"seen":""}"><span class="tl">${esc(x.t)}</span></button>`).join("")}</div></div>
+        <div class="sd lap-only"><h3>Today's ${P.length} phrases</h3><div class="plist">${P.map((x,j)=>`<button data-j="${j}" class="${j===i?"now":seen.has(j)?"seen":""}"><span class="tl">${esc(x.t)}</span>${rule?dots(j):""}</button>`).join("")}</div></div>
         ${L.tip&&i===P.length-1?`<div class="sd" style="background:#ffd400"><h3>${esc(L.tip.title)}</h3><p class="small" style="margin-top:4px">${esc(L.tip.body)}</p></div>`:""}
-      </aside>`,{next:i<P.length-1?"NEXT →":"NEXT: STORY →",
+      </aside>`,{next:nextLabel,
         onBack:()=>{if(i>0){i--;draw()}else prevStep()},
-        onNext:()=>{if(i<P.length-1){i++;draw()}else{P.forEach(x=>addCard(c,x.t,x.m,{note:[x.reg,x.note].filter(Boolean).join(" · "),rom:x.r}));s.pi=0;save();nextStep()}}});
-      $$("#hn,.js-hn").forEach(b=>b.onclick=()=>speak(p.t,c.code,null,"normal"));$$("#hs,.js-hs").forEach(b=>b.onclick=()=>speak(p.t,c.code,null,"slow"));
+        onNext:()=>{
+          if(rule&&left(i)>0)return hear("normal");
+          if(i<P.length-1){i++;draw();return}
+          const f=P.findIndex((_,j)=>left(j)>0);if(rule&&f>=0){i=f;draw();toast(`Phrase ${f+1} needs ${left(f)} more listen${left(f)>1?"s":""}`);return}
+          {P.forEach(x=>addCard(c,x.t,x.m,{note:[x.reg,x.note].filter(Boolean).join(" · "),rom:x.r}));s.pi=0;save();nextStep()}}});
+      // a listen counts when the voice starts playing
+      const at=i;
+      const hear=mode=>speak(p.t,c.code,null,mode,undefined,undefined,()=>{if(at!==i||!rule)return;s.hc[at]=heard(at)+1;save();
+        if(heard(at)<=3){const h=$("#h3");if(h)h.innerHTML=`${dots(at)}<span class="small">${left(at)?`hear it ${left(at)} more time${left(at)>1?"s":""}`:"heard 3 times ✓"}</span>`;
+          $$(`[data-j="${at}"] .h3`).forEach(x=>x.outerHTML=dots(at));
+          const f=P.findIndex((_,j)=>left(j)>0);$("#nx").textContent=left(at)>0?`▶ HEAR IT ${left(at)} MORE`:at<P.length-1?"NEXT →":f>=0?`BACK TO PHRASE ${f+1} →`:"NEXT: STORY →"}});
+      $$("#hn,.js-hn").forEach(b=>b.onclick=()=>hear("normal"));$$("#hs,.js-hs").forEach(b=>b.onclick=()=>hear("slow"));
       $$("[data-j]").forEach(b=>b.onclick=()=>{i=Number(b.dataset.j);draw()});
-      speak(p.t,c.code,null,"normal");
+      hear("normal");
     };
     draw();
-  });
+  },"ph");
 }
 
 /* ---------- 3 · story ---------- */
@@ -2857,6 +2928,7 @@ function reviewOnly(c){c.session=null;const s=ensureSession(c);s.step=0;s.review
 
 /* ---------- the Course map page ---------- */
 function mapView(c,o={}){
+  if(o&&o.first)setTimeout(()=>prepareNext(c),300);
   stopAll();theme(c.lang);shell("map");
   const m=c.map,p=profileOf(c);
   if(!m){home();return}
