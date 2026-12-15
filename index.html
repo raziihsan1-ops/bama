@@ -648,6 +648,13 @@ button.lsn.again:hover,button.lsn.again:focus-visible{box-shadow:5px 5px 0 #111;
   .slw{min-height:38px;font-size:16px;padding:0 9px}
 }
 @media (min-width:901px){.fx-main.one:has(>.big.schat){grid-template-rows:minmax(0,1fr)}.fx-main.one>.big.schat{height:100%;align-self:stretch;justify-self:center}}
+/* story chat: each person keeps their own side, with a clear gap on the other side */
+.schat .msg{max-width:78%}
+.schat .msg:not(.r){align-self:flex-start;margin-right:auto}
+.schat .msg.r{align-self:flex-end;margin-left:auto}
+.schat .ch-body{gap:10px}
+.schat .msg[data-l]+.msg[data-l].r,.schat .msg[data-l].r+.msg[data-l]:not(.r){margin-top:8px}
+@media (max-width:900px){.schat .msg{max-width:82%}}
 
 body[data-mode=focus] .top{display:none}
 </style>
