@@ -802,7 +802,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="16 Dec 2026 · 09:31";
+const BAMA_VERSION="16 Dec 2026 · 10:20";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1797,7 +1797,7 @@ async function driveWrite(id,obj){
 const devName=()=>{const u=navigator.userAgent;return /Android/.test(u)?"Android phone":/iPhone|iPad/.test(u)?"iPhone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows PC":"another device"};
 const lessonsDone=d=>Object.values((d&&d.courses)||{}).reduce((a,c)=>a+(c.sessions||0),0);
 async function snapshot(){
-  const lessons={};for(const k of await idbKeys("lesson|")){const v=await idbGet0(k);if(v)lessons[k]=v}
+  const langs=new Set(Object.entries(S.courses||{}).map(([n,c])=>(c&&c.lang)||n)),lessons={};for(const k of await idbKeys("lesson|")){if(!langs.has(k.split("|")[1]))continue;const v=await idbGet0(k);if(v)lessons[k]=v} // lessons of deleted languages are not sent
   const {acct,settings,...rest}=S;
   return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest,settings:{...settings,apiKey:""}},lessons};
 }
@@ -1831,7 +1831,7 @@ async function syncNow(o={}){
       if(!tokOk()){if(!o.tap){SYNC.need=true;return "need"}await gToken("")}
       SYNC.err="";syncBadge("busy");
       const f=await driveFind(),last=S.acct.lastSync||0,rUp=f?Number((f.appProperties||{}).updated||0):0;
-      const localEmpty=!Object.keys(S.courses||{}).length,localChanged=(S.updated||0)>last,remoteChanged=!!f&&rUp>last;
+      const localChanged=(S.updated||0)>last,remoteChanged=!!f&&rUp>last,localEmpty=!Object.keys(S.courses||{}).length&&!localChanged; // emptied on purpose (a delete) counts as a change, so it is sent to Drive, not overwritten
       let out="same";
       const pull=async x=>{await applySnap(x);S.acct.lastSync=x.updated;out="pulled"};
       const push=async()=>{const snap=await snapshot();await driveWrite(f&&f.id,snap);S.acct.lastSync=snap.updated;out="pushed"};
