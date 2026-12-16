@@ -725,6 +725,61 @@ body{overflow-wrap:break-word}
 .syncbar{flex-wrap:nowrap}.syncbar span{flex:1;min-width:0;line-height:1.3}.syncbar .bt{flex:none}
 @media (max-width:900px){body[data-page=home] .syncbar:not([hidden]){margin:8px 0 8px;padding:6px 6px 6px 12px;box-shadow:3px 3px 0 #111;border-width:3px}}
 
+/* ---------- catchphrase wall: living comic covers ---------- */
+@keyframes cvspin{to{transform:rotate(360deg)}}
+@keyframes cvdrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes cvsweep{0%{transform:translateX(-120%)}60%,100%{transform:translateX(120%)}}
+@keyframes cvbreathe{0%,100%{transform:rotate(-5deg) skewX(-6deg) scale(1)}50%{transform:rotate(-5deg) skewX(-6deg) scale(1.04)}}
+@keyframes cvfloat{0%,100%{transform:perspective(900px) rotateY(-10deg) rotateX(6deg) translateY(0)}50%{transform:perspective(900px) rotateY(-4deg) rotateX(3deg) translateY(-8px)}}
+.cp-wall{background:#f3e6c8;background-image:radial-gradient(rgba(120,80,20,.08) 1px,transparent 1.5px);background-size:5px 5px;min-height:100%}
+.cp-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.cp-head h1{font-size:clamp(34px,4vw,54px);margin:0;color:#d62828;text-shadow:3px 3px 0 #111;line-height:1}
+.cp-grid{margin-top:10px}.cp-grid.lap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:44px;align-items:start}
+.cp-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:44px 34px;padding:26px 18px 30px}
+.cp-side{position:sticky;top:20px;padding-top:26px}
+.cp-bigwrap{margin-top:30px}
+.cv{position:relative;aspect-ratio:16/10;container-type:inline-size;cursor:default;transition:transform .2s}
+.cv[role=button]{cursor:pointer}.cv[role=button]:hover{transform:rotate(0) scale(1.03)!important}
+.cv[role=button]:focus-visible{outline:4px solid #1f3cff;outline-offset:6px}
+.cv.sel .cv-bg{outline:5px solid #ffd400;outline-offset:3px}
+.cv-bg{position:absolute;inset:0;border:4px solid #111;border-radius:6px;overflow:hidden;isolation:isolate;background:radial-gradient(120% 95% at 50% 46%,var(--a),var(--b) 80%);box-shadow:7px 9px 0 rgba(0,0,0,.85)}
+.cv-rays{position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,var(--r) 0 6deg,transparent 6deg 16deg);z-index:-3}
+.cv-hd{position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.4) 32%,transparent 35%);background-size:10px 10px;-webkit-mask-image:linear-gradient(135deg,transparent 40%,#000);mask-image:linear-gradient(135deg,transparent 40%,#000);opacity:.55;z-index:-2}
+.cv-glow{position:absolute;left:50%;top:48%;width:75%;height:65%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,var(--g),transparent);z-index:-1}
+.cv-kk{position:absolute;inset:0;width:100%;height:100%;fill:#111;opacity:.55}
+.cv-pt{position:absolute;border-radius:50%;box-shadow:0 0 8px 2px rgba(255,255,255,.5);opacity:.9}
+.cv-sh{position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 46%,transparent 60%);transform:translateX(-120%);z-index:3;mix-blend-mode:soft-light}
+.cv-lt{position:absolute;inset:-14% -8% 6%;display:grid;place-items:center;text-align:center;z-index:5;pointer-events:none}
+.cv-lt b{display:block;max-width:86%;margin:auto;font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.02em;line-height:.92;color:var(--f);-webkit-text-stroke:.6cqw #111;paint-order:stroke fill;transform:rotate(-5deg) skewX(-6deg);overflow-wrap:normal;word-break:normal}
+.cv-who{position:absolute;left:12px;bottom:-14px;z-index:6;max-width:78%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border:3px solid #111;border-radius:14px;padding:3px 12px 2px;font:400 14px Bangers,Impact,sans-serif;letter-spacing:.07em;box-shadow:3px 3px 0 #111;color:#111}
+.cv-box{position:absolute;right:10px;bottom:10px;z-index:6;background:#ffd400;border:2.5px solid #111;padding:2px 7px 1px;text-align:center;line-height:1;transform:rotate(4deg);color:#111}
+.cv-box small{display:block;font:700 8px 'Comic Neue',sans-serif;letter-spacing:.08em}.cv-box b{font:400 17px Bangers,Impact,sans-serif}
+.cv-tape{position:absolute;top:-12px;width:70px;height:22px;background:rgba(255,248,200,.8);border:1px solid rgba(0,0,0,.08);z-index:7;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.cv-new{position:absolute;left:-18px;top:-20px;z-index:8;width:64px;height:64px;background:#c8104a;display:grid;place-items:center;font:400 20px Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:1px #111;transform:rotate(-14deg);
+  clip-path:polygon(50% 0,61% 16%,79% 8%,79% 27%,98% 30%,86% 46%,100% 60%,82% 68%,86% 88%,67% 84%,58% 100%,45% 86%,28% 98%,26% 79%,6% 76%,16% 60%,0 46%,16% 36%,10% 16%,30% 18%,38% 2%)}
+.cv-tag{position:absolute;right:-11cqw;top:5cqw;transform:rotate(35deg);background:#f2c230;color:#111;font:400 max(8px,3.4cqw) Bangers,Impact,sans-serif;letter-spacing:.1em;padding:.5cqw 13cqw;z-index:6;border:2px solid #111}
+.cv.gold .cv-lt b{background:linear-gradient(100deg,#fff6c2,#f2c230 30%,#fff 45%,#c8900a 60%,#ffe680);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:.4cqw #3b2a00;filter:drop-shadow(.8cqw .8cqw 0 #000) drop-shadow(0 0 2cqw rgba(242,194,48,.8))}
+.cv.gold .cv-who{background:#f2c230}
+.cv.on .cv-rays{animation:cvspin 60s linear infinite}.cv.on .cv-pt{animation:cvdrift 4s ease-in-out infinite}.cv.on .cv-sh{animation:cvsweep 5s ease-in-out infinite}.cv.on .cv-lt b{animation:cvbreathe 3.5s ease-in-out infinite}
+.cv.big.on{animation:cvfloat 5s ease-in-out infinite}
+.cv.big .cv-who{font-size:18px;bottom:-18px}.cv.big .cv-box b{font-size:22px}
+.cv-pack{position:relative;aspect-ratio:16/10;border-radius:6px;background:linear-gradient(115deg,#9aa3b5,#e9edf5 25%,#7d8699 45%,#dfe4ee 65%,#8a93a6);border:4px solid #111;box-shadow:7px 9px 0 rgba(0,0,0,.85);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 10px}
+.cv-pack::before,.cv-pack::after{content:"";position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,#555 0 6px,#888 6px 12px)}
+.cv-pack::before{top:0;border-bottom:3px dashed #111}.cv-pack::after{bottom:0;border-top:3px solid #111}
+.cv-pack .cv-sh{z-index:1}.cv-pack.on .cv-sh{animation:cvsweep 4s ease-in-out infinite}
+.cv-pack .lg{font:400 30px Bangers,Impact,sans-serif;color:#ffd400;-webkit-text-stroke:1.5px #111;text-shadow:3px 3px 0 #111;background:#d62828;padding:2px 14px;border:3px solid #111;transform:rotate(-5deg);position:relative;z-index:2}
+.cv-pack .op{font:700 13px 'Comic Neue',sans-serif;background:#111;color:#fff;padding:3px 10px;border-radius:12px;position:relative;z-index:2}
+.cv-pack .tear{position:absolute;right:12px;top:22px;font:700 10px 'Comic Neue',sans-serif;color:#fff;background:#111;padding:0 6px;border-radius:6px;z-index:2}
+.cv-pack.gp{background:linear-gradient(115deg,#b8860b,#fff3b0 25%,#c8900a 45%,#ffe680 65%,#9c7208)}
+.cp-bubs{display:flex;flex-direction:column;gap:16px;margin-top:22px}
+.cp-bubs .sb{position:relative;align-self:flex-start;max-width:88%;background:#fff;border:3px solid #111;border-radius:22px;padding:8px 16px;font-size:18px;box-shadow:4px 4px 0 #111}
+.cp-bubs .sb::after{content:"";position:absolute;bottom:-12px;left:26px;width:16px;height:12px;background:#fff;border-left:3px solid #111;border-bottom:3px solid #111;transform:skewX(-35deg)}
+.cp-bubs .sb:nth-child(even){align-self:flex-end}.cp-bubs .sb:nth-child(even)::after{left:auto;right:26px;transform:skewX(35deg);border-left:0;border-right:3px solid #111}
+.cp-bubs .sb b{display:block;font:400 13px Bangers,Impact,sans-serif;letter-spacing:.08em;color:#d62828}
+.cp-mini{width:min(260px,100%);flex:none;padding:6px 8px 18px}
+@media (max-width:900px){.cp-spread{grid-template-columns:1fr;gap:40px;padding:22px 16px 26px}.cp-head h1{font-size:34px}.sheet .cp-bigwrap{margin-top:18px;padding:0 6px}}
+@media (prefers-reduced-motion:reduce){.cv *,.cv,.cv-pack *{animation:none!important}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -747,7 +802,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="16 Dec 2026 · 08:31";
+const BAMA_VERSION="16 Dec 2026 · 09:31";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -791,22 +846,262 @@ const TOPICS=PHASES.flatMap((p,pi)=>p.units.map(u=>({topic:u,phase:pi})));
 const STEPS=["Review","New phrases","Story","Shadow","Speak","Wrap-up"];
 const STEP_HINT=["Review {due} cards","Learn 8 new phrases","Story","Shadow 3 lines","Speak with your tutor","Wrap-up"];
 
-/* ---------- comic catchphrases (starter set; the full 365 come next) ---------- */
-// one shared collection for every language
+/* ---------- comic catchphrases: 250, one shared collection for every language ----------
+   [catchphrase, said by, from, kind: L line · S sound effect · C caption] · the first 40 keep their old numbers */
 const CATCH=[
- ["EXCELSIOR!","Stan Lee"],["AVENGERS ASSEMBLE!","The Avengers"],["HULK SMASH!","The Hulk"],["IT'S CLOBBERIN' TIME!","The Thing"],
- ["FLAME ON!","The Human Torch"],["UP, UP AND AWAY!","Superman"],["SHAZAM!","Captain Marvel"],["'NUFF SAID!","Stan Lee"],
- ["HOLY MOLEY!","Captain Marvel"],["MAKE MINE MARVEL!","Marvel Comics"],["WAKANDA FOREVER!","Black Panther"],["I AM GROOT!","Groot"],
- ["SNIKT!","Wolverine"],["THWIP!","Spider-Man"],["BAMF!","Nightcrawler"],["FACE FRONT, TRUE BELIEVERS!","Stan Lee"],
- ["SWEET CHRISTMAS!","Luke Cage"],["HEY, BUB!","Wolverine"],["IMPERIUS REX!","Namor"],["GREAT CAESAR'S GHOST!","Perry White"],
- ["THIS LOOKS LIKE A JOB FOR SUPERMAN!","Superman"],["IT'S A BIRD! IT'S A PLANE!","Superman"],["I'M BATMAN.","Batman"],["BY ODIN'S BEARD!","Thor"],
- ["MY SPIDER-SENSE IS TINGLING!","Spider-Man"],["IN BRIGHTEST DAY, IN BLACKEST NIGHT!","Green Lantern"],["THE FASTEST MAN ALIVE!","The Flash"],["COWABUNGA!","The Ninja Turtles"],
- ["I CAN DO THIS ALL DAY.","Captain America"],["KAPOW!","Classic comic sound"],["WHAM!","Classic comic sound"],["ZOK!","Classic comic sound"],
- ["BIFF!","Classic comic sound"],["KA-BOOM!","Classic comic sound"],["SPLAT!","Classic comic sound"],["TO BE CONTINUED…","Every comic ever"],
- ["WITH GREAT POWER COMES GREAT RESPONSIBILITY.","Spider-Man"],["YOUR FRIENDLY NEIGHBORHOOD SPIDER-MAN!","Spider-Man"],["BY THE HOARY HOSTS OF HOGGOTH!","Doctor Strange"],["TRUE BELIEVERS, ONWARD!","Stan Lee"]
+ ["EXCELSIOR!", "Stan Lee", "Marvel Comics", "L"],
+ ["AVENGERS ASSEMBLE!", "The Avengers", "Marvel Comics", "L"],
+ ["HULK SMASH!", "The Hulk", "Marvel Comics", "L"],
+ ["IT'S CLOBBERIN' TIME!", "The Thing", "Marvel Comics", "L"],
+ ["FLAME ON!", "The Human Torch", "Marvel Comics", "L"],
+ ["UP, UP AND AWAY!", "Superman", "DC Comics", "L"],
+ ["SHAZAM!", "Captain Marvel", "DC Comics", "L"],
+ ["'NUFF SAID!", "Stan Lee", "Marvel Comics", "L"],
+ ["HOLY MOLEY!", "Captain Marvel", "DC Comics", "L"],
+ ["MAKE MINE MARVEL!", "Marvel Comics", "Marvel Comics", "L"],
+ ["WAKANDA FOREVER!", "Black Panther", "Marvel", "L"],
+ ["I AM GROOT!", "Groot", "Marvel", "L"],
+ ["SNIKT!", "Wolverine", "Marvel Comics", "L"],
+ ["THWIP!", "Spider-Man", "Marvel Comics", "L"],
+ ["BAMF!", "Nightcrawler", "Marvel Comics", "L"],
+ ["FACE FRONT, TRUE BELIEVERS!", "Stan Lee", "Marvel Comics", "L"],
+ ["SWEET CHRISTMAS!", "Luke Cage", "Marvel Comics", "L"],
+ ["HEY, BUB!", "Wolverine", "Marvel Comics", "L"],
+ ["IMPERIUS REX!", "Namor", "Marvel Comics", "L"],
+ ["GREAT CAESAR'S GHOST!", "Perry White", "DC Comics", "L"],
+ ["THIS LOOKS LIKE A JOB FOR SUPERMAN!", "Superman", "DC Comics", "L"],
+ ["IT'S A BIRD! IT'S A PLANE!", "Superman", "DC Comics", "L"],
+ ["I'M BATMAN.", "Batman", "DC Comics", "L"],
+ ["BY ODIN'S BEARD!", "Thor", "Marvel Comics", "L"],
+ ["MY SPIDER-SENSE IS TINGLING!", "Spider-Man", "Marvel Comics", "L"],
+ ["IN BRIGHTEST DAY, IN BLACKEST NIGHT!", "Green Lantern", "DC Comics", "L"],
+ ["THE FASTEST MAN ALIVE!", "The Flash", "DC Comics", "L"],
+ ["COWABUNGA!", "The Ninja Turtles", "Teenage Mutant Ninja Turtles", "L"],
+ ["I CAN DO THIS ALL DAY.", "Captain America", "Marvel", "L"],
+ ["KAPOW!", "Sound effect", "Classic comics", "S"],
+ ["WHAM!", "Sound effect", "Classic comics", "S"],
+ ["ZOK!", "Sound effect", "Batman (1966)", "S"],
+ ["BIFF!", "Sound effect", "Classic comics", "S"],
+ ["KA-BOOM!", "Sound effect", "Classic comics", "S"],
+ ["SPLAT!", "Sound effect", "Classic comics", "S"],
+ ["TO BE CONTINUED…", "Every comic ever", "Comic captions", "C"],
+ ["WITH GREAT POWER COMES GREAT RESPONSIBILITY.", "Spider-Man", "Marvel Comics", "L"],
+ ["YOUR FRIENDLY NEIGHBORHOOD SPIDER-MAN!", "Spider-Man", "Marvel Comics", "L"],
+ ["BY THE HOARY HOSTS OF HOGGOTH!", "Doctor Strange", "Marvel Comics", "L"],
+ ["TRUE BELIEVERS, ONWARD!", "Stan Lee", "Marvel Comics", "L"],
+ ["THE PLOT THICKENS!", "Every comic ever", "Comic captions", "C"],
+ ["TO BE PRECISE!", "Thomson & Thompson", "Tintin (Hergé)", "L"],
+ ["GOOD GRIEF!", "Charlie Brown", "Peanuts", "L"],
+ ["ZZZZ…", "Sound effect", "Classic comics", "S"],
+ ["I'M THE PRINCE OF ALL SAIYANS!", "Vegeta", "Dragon Ball Z", "L"],
+ ["I TAWT I TAW A PUDDY TAT!", "Tweety", "Looney Tunes", "L"],
+ ["WHEN SABU GETS ANGRY, A VOLCANO ERUPTS ON JUPITER!", "Sabu", "Chacha Chaudhary", "L"],
+ ["PUDDIN'!", "Harley Quinn", "DC", "L"],
+ ["WE HAVE A HULK.", "Tony Stark", "Marvel", "L"],
+ ["LATER THAT DAY…", "Every comic ever", "Comic captions", "C"],
+ ["YOU BLOCKHEAD!", "Lucy", "Peanuts", "L"],
+ ["SET YOUR HEART ABLAZE!", "Rengoku", "Demon Slayer", "L"],
+ ["SKREEE!", "Sound effect", "Classic comics", "S"],
+ ["KNEEL BEFORE ZOD!", "General Zod", "Superman II", "L"],
+ ["WE ARE GROOT.", "Groot", "Marvel", "L"],
+ ["THUNDERING TYPHOONS!", "Captain Haddock", "Tintin (Hergé)", "L"],
+ ["YOU'RE DESPICABLE!", "Daffy Duck", "Looney Tunes", "L"],
+ ["CHACHA CHAUDHARY'S BRAIN WORKS FASTER THAN A COMPUTER!", "Chacha Chaudhary", "Diamond Comics", "L"],
+ ["BY TOUTATIS!", "Asterix", "Asterix", "L"],
+ ["JINKIES!", "Velma", "Scooby-Doo", "L"],
+ ["BEWARE MY POWER, GREEN LANTERN'S LIGHT!", "Green Lantern", "DC Comics", "L"],
+ ["THE MAN WITHOUT FEAR!", "Daredevil", "Marvel Comics", "L"],
+ ["GOTTA CATCH 'EM ALL!", "Pokémon", "Pokémon", "L"],
+ ["THAT'S ALL I CAN STANDS, 'CAUSE I CAN'T STANDS NO MORE!", "Popeye", "Popeye", "L"],
+ ["CLANG!", "Sound effect", "Classic comics", "S"],
+ ["THE NEXT DAY…", "Every comic ever", "Comic captions", "C"],
+ ["MANDRAKE GESTURES HYPNOTICALLY!", "Mandrake", "Mandrake the Magician", "L"],
+ ["ORA ORA ORA!", "Jotaro", "JoJo's Bizarre Adventure", "L"],
+ ["BLISTERING BARNACLES!", "Captain Haddock", "Tintin (Hergé)", "L"],
+ ["WHERE DOES HE GET THOSE WONDERFUL TOYS?", "The Joker", "Batman (1989)", "L"],
+ ["NOOOOO!", "Every comic ever", "Comic captions", "C"],
+ ["THE GHOST WHO WALKS!", "The Phantom", "The Phantom (Indrajal Comics)", "L"],
+ ["MAXIMUM EFFORT!", "Deadpool", "Marvel", "L"],
+ ["ZOWIE!", "Sound effect", "Batman (1966)", "S"],
+ ["IT'S A MAGICAL WORLD, HOBBES, OL' BUDDY… LET'S GO EXPLORING!", "Calvin", "Calvin and Hobbes", "L"],
+ ["TO INFINITY AND BEYOND!", "Buzz Lightyear", "Toy Story", "L"],
+ ["SAME BAT-TIME, SAME BAT-CHANNEL!", "The narrator", "Batman (1966)", "L"],
+ ["I HATE MONDAYS.", "Garfield", "Garfield", "L"],
+ ["WE FEAR ONLY ONE THING: THAT THE SKY MAY FALL ON OUR HEADS!", "Chief Vitalstatistix", "Asterix", "L"],
+ ["OUR STORY BEGINS…", "Every comic ever", "Comic captions", "C"],
+ ["BY THE VISHANTI!", "Doctor Strange", "Marvel Comics", "L"],
+ ["I AM HERE!", "All Might", "My Hero Academia", "L"],
+ ["THAT'S ALL FOLKS!", "Porky Pig", "Looney Tunes", "L"],
+ ["ZLONK!", "Sound effect", "Batman (1966)", "S"],
+ ["BELIEVE IT!", "Naruto", "Naruto", "L"],
+ ["ON YOUR LEFT.", "Captain America", "Marvel", "L"],
+ ["BE VEWY, VEWY QUIET…", "Elmer Fudd", "Looney Tunes", "L"],
+ ["BZZZT!", "Sound effect", "Classic comics", "S"],
+ ["WONDER TWIN POWERS, ACTIVATE!", "The Wonder Twins", "Super Friends", "L"],
+ ["AAUGH!", "Charlie Brown", "Peanuts", "L"],
+ ["TEN THOUSAND THUNDERING TYPHOONS!", "Captain Haddock", "Tintin (Hergé)", "L"],
+ ["THE END?", "Every comic ever", "Comic captions", "C"],
+ ["THESE ROMANS ARE CRAZY!", "Obelix", "Asterix", "L"],
+ ["BAP!", "Sound effect", "Batman (1966)", "S"],
+ ["ARCHIEKINS!", "Veronica", "Archie Comics", "L"],
+ ["MORE THAN MEETS THE EYE!", "The Transformers", "Transformers", "L"],
+ ["THAT'S MY SECRET: I'M ALWAYS ANGRY.", "Bruce Banner", "Marvel", "L"],
+ ["SUFFERING SAPPHO!", "Wonder Woman", "DC Comics", "L"],
+ ["LITTLE DID THEY KNOW…", "Every comic ever", "Comic captions", "C"],
+ ["LOOKS LIKE TEAM ROCKET'S BLASTING OFF AGAIN!", "Team Rocket", "Pokémon", "L"],
+ ["HOLY HOLE IN A DOUGHNUT, BATMAN!", "Robin", "Batman (1966)", "L"],
+ ["BUT IT WAS ME, DIO!", "Dio", "JoJo's Bizarre Adventure", "L"],
+ ["SOCK!", "Sound effect", "Batman (1966)", "S"],
+ ["I'M NOT FAT!", "Obelix", "Asterix", "L"],
+ ["IT CAN'T BE!", "Every comic ever", "Comic captions", "C"],
+ ["LANGUAGE!", "Captain America", "Marvel", "L"],
+ ["I HAVE THE POWER!", "He-Man", "He-Man", "L"],
+ ["HEY, MR. WILSON!", "Dennis", "Dennis the Menace", "L"],
+ ["SCOOBY-DOOBY-DOO!", "Scooby-Doo", "Scooby-Doo", "L"],
+ ["I AM VENGEANCE! I AM THE NIGHT! I AM BATMAN!", "Batman", "Batman: The Animated Series", "L"],
+ ["I YAM WHAT I YAM!", "Popeye", "Popeye", "L"],
+ ["DATTEBAYO!", "Naruto", "Naruto", "L"],
+ ["THE MAN WHO SHOOTS FASTER THAN HIS SHADOW!", "Lucky Luke", "Lucky Luke", "L"],
+ ["OOOFF!", "Sound effect", "Batman (1966)", "S"],
+ ["MEANWHILE, BACK AT THE RANCH…", "Every comic ever", "Comic captions", "C"],
+ ["WHATEVER IT TAKES.", "The Avengers", "Marvel", "L"],
+ ["HAPPINESS IS A WARM PUPPY.", "Lucy", "Peanuts", "L"],
+ ["BASHI-BAZOUK!", "Captain Haddock", "Tintin (Hergé)", "L"],
+ ["WHAT ARE THOSE?!", "Shuri", "Marvel", "L"],
+ ["CRUNCH!", "Sound effect", "Classic comics", "S"],
+ ["BY THE POWER OF GRAYSKULL!", "He-Man", "He-Man", "L"],
+ ["THIS ISN'T EVEN MY FINAL FORM!", "Frieza", "Dragon Ball Z", "L"],
+ ["MEANWHILE…", "Every comic ever", "Comic captions", "C"],
+ ["GREAT HERA!", "Wonder Woman", "DC Comics", "L"],
+ ["WE ARE VENOM!", "Venom", "Marvel Comics", "L"],
+ ["I'LL TAKE A POTATO CHIP… AND EAT IT!", "Light", "Death Note", "L"],
+ ["RUH-ROH!", "Scooby-Doo", "Scooby-Doo", "L"],
+ ["FWOOSH!", "Sound effect", "Classic comics", "S"],
+ ["RIDDLE ME THIS!", "The Riddler", "DC Comics", "L"],
+ ["ELSEWHERE…", "Every comic ever", "Comic captions", "C"],
+ ["GREAT SNAKES!", "Tintin", "Tintin (Hergé)", "L"],
+ ["SUPPERTIME!", "Snoopy", "Peanuts", "L"],
+ ["SUDDENLY…!", "Every comic ever", "Comic captions", "C"],
+ ["FRESHWATER SWAB!", "Captain Haddock", "Tintin (Hergé)", "L"],
+ ["KAMEHAMEHA!", "Goku", "Dragon Ball", "L"],
+ ["PIZZA TIME!", "Peter Parker", "Spider-Man 2", "L"],
+ ["TO THE BATMOBILE!", "Batman", "Batman (1966)", "L"],
+ ["THE DOCTOR IS IN.", "Lucy", "Peanuts", "L"],
+ ["WOO-HOO!", "Homer Simpson", "The Simpsons", "L"],
+ ["BOING!", "Sound effect", "Classic comics", "S"],
+ ["IT'S OVER 9000!", "Vegeta", "Dragon Ball Z", "L"],
+ ["SMACK!", "Sound effect", "Classic comics", "S"],
+ ["I'LL GLADLY PAY YOU TUESDAY FOR A HAMBURGER TODAY.", "Wimpy", "Popeye", "L"],
+ ["SOMEWHERE IN SPACE…", "Every comic ever", "Comic captions", "C"],
+ ["WOWSERS!", "Inspector Gadget", "Inspector Gadget", "L"],
+ ["WHY SO SERIOUS?", "The Joker", "The Dark Knight", "L"],
+ ["DON'T YOU KNOW WHO I AM? I'M THE JUGGERNAUT!", "Juggernaut", "X-Men", "L"],
+ ["I AM INEVITABLE.", "Thanos", "Marvel", "L"],
+ ["IT WAS A DARK AND STORMY NIGHT…", "Snoopy", "Peanuts", "L"],
+ ["ZAP!", "Sound effect", "Classic comics", "S"],
+ ["TRUTH, JUSTICE AND THE AMERICAN WAY!", "Superman", "DC Comics", "L"],
+ ["DEDICATE YOUR HEARTS!", "Erwin", "Attack on Titan", "L"],
+ ["AUTOBOTS, ROLL OUT!", "Optimus Prime", "Transformers", "L"],
+ ["GO GO GADGET!", "Inspector Gadget", "Inspector Gadget", "L"],
+ ["CURSE YOU, RED BARON!", "Snoopy", "Peanuts", "L"],
+ ["CLANK!", "Sound effect", "Batman (1966)", "S"],
+ ["I'M THE BEST THERE IS AT WHAT I DO.", "Wolverine", "Marvel Comics", "L"],
+ ["IN THE NAME OF THE MOON, I'LL PUNISH YOU!", "Sailor Moon", "Sailor Moon", "L"],
+ ["YOU HAVE FAILED THIS CITY!", "Green Arrow", "Arrow", "L"],
+ ["RIIING!", "Sound effect", "Classic comics", "S"],
+ ["RUN, BARRY, RUN!", "The Flash", "The Flash", "L"],
+ ["I'M NOT OVERWEIGHT. I'M UNDERTALL.", "Garfield", "Garfield", "L"],
+ ["I AM BURDENED WITH GLORIOUS PURPOSE.", "Loki", "Marvel", "L"],
+ ["AND I WOULD HAVE GOTTEN AWAY WITH IT TOO, IF IT WEREN'T FOR YOU MEDDLING KIDS!", "The villain", "Scooby-Doo", "L"],
+ ["I'M GONNA BE KING OF THE PIRATES!", "Luffy", "One Piece", "L"],
+ ["POP!", "Sound effect", "Classic comics", "S"],
+ ["I GOT A ROCK.", "Charlie Brown", "Peanuts", "L"],
+ ["PERFECTLY BALANCED, AS ALL THINGS SHOULD BE.", "Thanos", "Marvel", "L"],
+ ["THUNDER, THUNDER, THUNDERCATS, HO!", "Lion-O", "ThunderCats", "L"],
+ ["HOLY SMOKES, BATMAN!", "Robin", "Batman", "L"],
+ ["EQUIVALENT EXCHANGE!", "The Elric brothers", "Fullmetal Alchemist", "L"],
+ ["TONIGHT I DINE ON TURTLE SOUP!", "Shredder", "Teenage Mutant Ninja Turtles", "L"],
+ ["TO ME, MY X-MEN!", "Professor X", "Marvel Comics", "L"],
+ ["BOOM!", "Sound effect", "Classic comics", "S"],
+ ["THE GREAT PUMPKIN!", "Linus", "Peanuts", "L"],
+ ["WAKU WAKU!", "Anya", "Spy x Family", "L"],
+ ["TITANS, GO!", "Teen Titans", "DC", "L"],
+ ["IT'S MORPHIN' TIME!", "The Power Rangers", "Power Rangers", "L"],
+ ["OH MY STARS AND GARTERS!", "Beast", "Marvel Comics", "L"],
+ ["PIKACHU, I CHOOSE YOU!", "Ash", "Pokémon", "L"],
+ ["MORE POWERFUL THAN A LOCOMOTIVE!", "Superman", "DC Comics", "L"],
+ ["SWEET BABBOO!", "Sally", "Peanuts", "L"],
+ ["ZOOM!", "Sound effect", "Classic comics", "S"],
+ ["HEY, CHUCK!", "Peppermint Patty", "Peanuts", "L"],
+ ["DORMAMMU, I'VE COME TO BARGAIN!", "Doctor Strange", "Marvel", "L"],
+ ["FASTER THAN A SPEEDING BULLET!", "Superman", "DC Comics", "L"],
+ ["YO JOE!", "G.I. Joe", "G.I. Joe", "L"],
+ ["I NEVER GO BACK ON MY WORD. THAT'S MY NINJA WAY!", "Naruto", "Naruto", "L"],
+ ["SWOOSH!", "Sound effect", "Classic comics", "S"],
+ ["KAKAROT!", "Vegeta", "Dragon Ball Z", "L"],
+ ["D'OH!", "Homer Simpson", "The Simpsons", "L"],
+ ["WELL, BLOW ME DOWN!", "Popeye", "Popeye", "L"],
+ ["WHY DO WE FALL? SO WE CAN LEARN TO PICK OURSELVES UP.", "Thomas Wayne", "Batman Begins", "L"],
+ ["AARGH!", "Sound effect", "Classic comics", "S"],
+ ["FACE IT, TIGER… YOU JUST HIT THE JACKPOT!", "Mary Jane Watson", "Marvel Comics", "L"],
+ ["RATS!", "Charlie Brown", "Peanuts", "L"],
+ ["BANKAI!", "Ichigo", "Bleach", "L"],
+ ["I'M WITH YOU TILL THE END OF THE LINE.", "Bucky & Steve", "Marvel", "L"],
+ ["I'M READY!", "SpongeBob", "SpongeBob SquarePants", "L"],
+ ["ZING!", "Sound effect", "Classic comics", "S"],
+ ["I'M MARY POPPINS, Y'ALL!", "Yondu", "Marvel", "L"],
+ ["YABBA DABBA DOO!", "Fred Flintstone", "The Flintstones", "L"],
+ ["SLURP!", "Sound effect", "Classic comics", "S"],
+ ["YARE YARE DAZE.", "Jotaro", "JoJo's Bizarre Adventure", "L"],
+ ["MOON PRISM POWER, MAKE UP!", "Sailor Moon", "Sailor Moon", "L"],
+ ["WHAT'S UP, DOC?", "Bugs Bunny", "Looney Tunes", "L"],
+ ["YIKES!", "Sound effect", "Classic comics", "S"],
+ ["BY THE EYE OF AGAMOTTO!", "Doctor Strange", "Marvel Comics", "L"],
+ ["IS MAYONNAISE AN INSTRUMENT?", "Patrick", "SpongeBob SquarePants", "L"],
+ ["CRASH!", "Sound effect", "Classic comics", "S"],
+ ["PLUS ULTRA!", "All Might", "My Hero Academia", "L"],
+ ["CHIMICHANGAS!", "Deadpool", "Marvel Comics", "L"],
+ ["SUFFERIN' SUCCOTASH!", "Sylvester", "Looney Tunes", "L"],
+ ["VROOM!", "Sound effect", "Classic comics", "S"],
+ ["PUNY GOD.", "The Hulk", "Marvel", "L"],
+ ["AY, CARAMBA!", "Bart Simpson", "The Simpsons", "L"],
+ ["I STILL BELIEVE IN HEROES.", "Nick Fury", "Marvel", "L"],
+ ["SPROING!", "Sound effect", "Classic comics", "S"],
+ ["EEK!", "Sound effect", "Classic comics", "S"],
+ ["I UNDERSTOOD THAT REFERENCE.", "Captain America", "Marvel", "L"],
+ ["THE POWER IS YOURS!", "Captain Planet", "Captain Planet", "L"],
+ ["GENIUS, BILLIONAIRE, PLAYBOY, PHILANTHROPIST.", "Tony Stark", "Marvel", "L"],
+ ["GULP!", "Sound effect", "Classic comics", "S"],
+ ["ZOINKS!", "Shaggy", "Scooby-Doo", "L"],
+ ["KER-SPLASH!", "Sound effect", "Classic comics", "S"],
+ ["BEEP BEEP!", "Road Runner", "Looney Tunes", "L"],
+ ["FOR ASGARD!", "Thor", "Marvel", "L"],
+ ["HULK IS THE STRONGEST ONE THERE IS!", "The Hulk", "Marvel Comics", "L"],
+ ["POW!", "Sound effect", "Classic comics", "S"],
+ ["EXCELLENT…", "Mr. Burns", "The Simpsons", "L"],
+ ["I AM IRON MAN.", "Iron Man", "Marvel", "L"],
+ ["KNOWING IS HALF THE BATTLE!", "G.I. Joe", "G.I. Joe", "L"],
+ ["SNAP!", "Sound effect", "Classic comics", "S"],
+ ["HIGHER, FURTHER, FASTER, BABY.", "Captain Marvel", "Marvel", "L"],
+ ["KNOCK KNOCK!", "Sound effect", "Classic comics", "S"],
+ ["FOR THE HONOR OF GRAYSKULL!", "She-Ra", "She-Ra", "L"],
+ ["BAM!", "Sound effect", "Classic comics", "S"],
+ ["TURTLE POWER!", "The Ninja Turtles", "Teenage Mutant Ninja Turtles", "L"],
+ ["URKK!", "Sound effect", "Batman (1966)", "S"],
+ ["OF COURSE YOU REALIZE, THIS MEANS WAR!", "Bugs Bunny", "Looney Tunes", "L"],
+ ["BLAM!", "Sound effect", "Classic comics", "S"],
+ ["BONK!", "Sound effect", "Classic comics", "S"],
+ ["THUD!", "Sound effect", "Classic comics", "S"],
+ ["GASP!", "Sound effect", "Classic comics", "S"],
+ ["CRACK!", "Sound effect", "Classic comics", "S"],
+ ["KRAKA-THOOM!", "Sound effect", "Thor, Marvel Comics", "S"],
+ ["WHOOSH!", "Sound effect", "Classic comics", "S"],
+ ["THWACK!", "Sound effect", "Classic comics", "S"],
+ ["WHIRRR!", "Sound effect", "Classic comics", "S"],
+ ["HONK!", "Sound effect", "Classic comics", "S"]
 ];
-const CATCH_TOTAL=365;
-const GOLD_DAYS={100:36,200:5,365:0}; // unbroken streak day -> gold edition of this catchphrase
+const CATCH_TOTAL=250;
+const GOLD_DAYS={100:36,200:5,250:0}; // unbroken streak day -> gold edition of this catchphrase
 
 /* ---------- videos to watch: YouTube searches matched to level ---------- */
 const VIDEO_PLAN={
@@ -1725,7 +2020,8 @@ function collBox(){
   const n=collectedCount(),it=(S.cp.items||[]).slice(-1)[0],q=it?CATCH[it.i%CATCH.length]:null;
   return `<div class="sec-h"><h2>My collection</h2><span class="small">${n} of ${CATCH_TOTAL} catchphrases</span></div>
   <div class="pn" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 22px">
-    <div style="flex:1;min-width:220px">${q?`<div class="cap" style="font-size:clamp(26px,3vw,38px);line-height:1.05">${esc(q[0])}</div><div class="small" style="margin-top:4px">Latest · ${esc(q[1])}${it.gold?" · GOLD EDITION":""}</div>`:`<div class="cap" style="font-size:28px">No catchphrases yet</div><div class="small">Finish your first day to get your first one.</div>`}
+    ${q?`<div class="cp-mini">${cpCover(it.i%CATCH.length,{gold:it.gold,day:it.gold?Object.keys(GOLD_DAYS).find(d=>GOLD_DAYS[d]===it.i):it.i+1})}</div>`:""}
+    <div style="flex:1;min-width:220px">${q?`<div class="cap" style="font-size:clamp(22px,2.4vw,30px);line-height:1.05">${esc(q[0])}</div><div class="small" style="margin-top:4px">Latest · ${esc(q[1])}${it.gold?" · GOLD EDITION":""}</div>`:`<div class="cap" style="font-size:28px">No catchphrases yet</div><div class="small">Finish your first day to get your first one.</div>`}
       <div class="meter" style="margin-top:10px;max-width:420px"><i style="width:${Math.max(1,n/CATCH_TOTAL*100)}%;background:var(--lc)"></i></div></div>
     <button class="bt b" id="h-coll">SEE ALL →</button></div>`}
 function newCourse(){
@@ -2430,7 +2726,7 @@ async function replayLesson(c,ch,ls){
 
 /* ---------- catchphrase rules ----------
    first session ever: a new one · streak 2 or more: a new one (once a day, whatever the language)
-   streak day 1 after a break: a reprint from the collection · gold editions at 100, 200 and 365 days unbroken */
+   streak day 1 after a break: a reprint from the collection · gold editions at 100, 200 and 250 days unbroken */
 function awardCatchphrase(c){
   const items=S.cp.items,t=today();
   const pickNew=gold=>{
@@ -2509,27 +2805,71 @@ function dayComplete(c,s){
   $("#go-home").focus();
 }
 
-/* ---------- the catchphrase collection ---------- */
+/* ---------- the catchphrase collection: your catchphrase wall ----------
+   each catchphrase is a living mini comic cover: big lettering that bursts out of the frame on a glowing comic
+   atmosphere (rays, halftone, energy dots, floating sparks, a shine). Locked ones are sealed packs. */
+const CP_MOODS={electric:["#38c8ff","#0b1f6b","rgba(255,255,255,.16)","#ffe14d","#0b1f6b","rgba(120,230,255,.9)","#fff59d"],
+  inferno:["#ffb347","#b3120f","rgba(255,240,150,.22)","#fff3c4","#5a0505","rgba(255,200,80,.95)","#ffe08a"],
+  cosmic:["#ff5ecf","#2a0a5e","rgba(255,255,255,.12)","#ffffff","#2a0a5e","rgba(255,120,220,.9)","#ffffff"],
+  jungle:["#c6ff5c","#0f5a2a","rgba(255,255,200,.18)","#ffffff","#0b3d1c","rgba(200,255,120,.9)","rgba(255,255,190,.8)"],
+  sunset:["#ffd36e","#e0306a","rgba(255,255,255,.18)","#ffffff","#7a0f3a","rgba(255,220,120,.95)","#fff4b0"],
+  ocean:["#7ff0e0","#06507a","rgba(255,255,255,.16)","#fff36b","#032c45","rgba(140,255,240,.9)","rgba(255,255,255,.85)"]};
+const cpMood=i=>{const k=CATCH[i]&&CATCH[i][3];const all=Object.keys(CP_MOODS);if(k==="S")return i%2?"electric":"inferno";if(k==="C")return "cosmic";return all[(i*7+3)%all.length]};
+function cpRand(seed){let s=seed*9301+49297;return ()=>(s=(s*9301+49297)%233280)/233280}
+// lettering size in % of the cover's width, so it fits on any screen
+const cpFs=t=>{const L=t.length;return L<=7?20:L<=11?16:L<=16?13.5:L<=24?11:L<=34?9:L<=48?7.6:6.4};
+function cpCover(i,o={}){
+  const q=CATCH[i]||CATCH[0],gold=!!o.gold,m=CP_MOODS[gold?"sunset":cpMood(i)],r=cpRand(i+1);
+  const [a,b,ray,f,e,g,pc]=gold?["#5a4510","#120c00","rgba(242,194,48,.2)","#fff","#000","rgba(242,194,48,.7)","#f2c230"]:m;
+  const ext=Array.from({length:6},(_,k)=>`${(k+1)*0.09}cqw ${(k+1)*0.09}cqw 0 ${e}`).join(",");
+  let kk="";for(let n=0;n<5;n++){const edge=Math.floor(r()*4),cx=edge===0?r()*40:edge===1?120+r()*40:r()*160,cy=edge<2?r()*100:edge===2?r()*18:82+r()*18;
+    kk+=`<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${(2+r()*2).toFixed(1)}"/>`;for(let k=0;k<5;k++)kk+=`<circle cx="${(cx+(r()-.5)*24).toFixed(0)}" cy="${(cy+(r()-.5)*20).toFixed(0)}" r="${(0.8+r()*.9).toFixed(1)}"/>`}
+  let pt="";for(let n=0;n<8;n++){const w=(3+r()*6).toFixed(0);pt+=`<i class="cv-pt" style="left:${(4+r()*90).toFixed(0)}%;top:${(6+r()*86).toFixed(0)}%;width:${w}px;height:${w}px;background:${pc};animation-delay:-${(r()*4).toFixed(1)}s"></i>`}
+  const tilt=o.big?0:([-2.5,1.8,-1.2,2.2,-1.8,1.4,-2,1.6,-1][(o.k||0)%9]);
+  return `<div class="cv${gold?" gold":""}${o.big?" big":""}" ${o.btn?`role="button" tabindex="0" data-ci="${i}" data-g="${gold?1:0}" aria-label="${esc(q[0])}, ${esc(q[1])}${gold?", gold edition":""}"`:""} style="--a:${a};--b:${b};--r:${ray};--f:${f};--g:${g};transform:rotate(${tilt}deg)">
+    <div class="cv-bg" aria-hidden="true"><i class="cv-rays"></i><i class="cv-hd"></i><i class="cv-glow"></i><svg class="cv-kk" viewBox="0 0 160 100" preserveAspectRatio="none"><g>${kk}</g></svg>${pt}<i class="cv-sh"></i>${gold?`<span class="cv-tag">GOLD EDITION</span>`:""}</div>
+    <div class="cv-lt" aria-hidden="true"><b style="font-size:${cpFs(q[0])}cqw;${gold?"":`text-shadow:${ext},0 0 3cqw ${g}`}">${esc(q[0])}</b></div>
+    <span class="cv-box"><small>DAY</small><b>${o.day||i+1}</b></span><span class="cv-who">${esc(q[1].toUpperCase())}</span>
+    ${o.big?"":`<i class="cv-tape" style="left:${(30+r()*30).toFixed(0)}%;transform:rotate(${((r()-.5)*16).toFixed(0)}deg)"></i>`}${o.newest?`<span class="cv-new">NEW!</span>`:""}</div>`;
+}
+function cpPack(day,gold,k){
+  return `<div class="cv-pack${gold?" gp":""}" style="transform:rotate(${[-2,1.6,-1,2,-1.6][k%5]}deg)" aria-label="Locked: opens on streak day ${day}"><i class="cv-sh"></i><span class="tear">TEAR HERE</span><span class="lg">BAMA!</span><span class="op">${gold?"GOLD EDITION · ":""}OPENS ON STREAK DAY ${day}</span></div>`;
+}
+// covers animate only while they're on screen (there can be 250 of them)
+function cpLive(root){
+  if(!("IntersectionObserver" in window)||reduce)return;
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("on",e.isIntersecting)),{rootMargin:"100px"});
+  (root||document).querySelectorAll(".cv,.cv-pack").forEach(x=>io.observe(x));
+}
 function collection(){
   stopAll();shell("collection");const c=course();theme(c&&c.lang);
   const items=S.cp.items,n=collectedCount(),st=c?liveStreak(c):0;
-  const next=[1,2,3,4].map(k=>st+k);
-  app.innerHTML=`<div class="wrap">
-  <section class="pn cover dots coll-head" style="min-height:0;gap:10px;background-color:#d62828"><span class="tag">YOUR COLLECTION</span><h1 class="lang" style="font-size:clamp(52px,8vw,110px)">CATCHPHRASES!</h1>
-    <p style="font-size:19px">One real comic catchphrase for every streak day. <b>${n} of ${CATCH_TOTAL}</b> collected, shared across all your languages.</p></section>
-  <div class="bank-grid coll-grid" style="margin-top:22px">
-    ${items.slice().reverse().map(x=>`<button class="card ${x.gold?"gold":""}" data-ci="${x.i}" style="min-height:110px"><span class="cap" style="font-size:22px;line-height:1.05;color:${x.gold?"#111":"#b01818"}">${esc(CATCH[x.i][0])}</span><span class="small">${esc(CATCH[x.i][1])}${x.gold?" · GOLD EDITION":""} · ${esc(x.date)}</span></button>`).join("")}
-    ${next.map(d=>`<div class="card" style="border-style:dashed;background:#fff8e6;align-items:center;justify-content:center;min-height:110px;cursor:default">${ICN.lock(20)}<span class="small">Streak day ${d}</span></div>`).join("")}
-    ${Object.keys(GOLD_DAYS).map(d=>`<div class="card gold" style="border-style:dashed;align-items:center;justify-content:center;min-height:110px;cursor:default">${ICN.lock(20)}<span class="cap" style="font-size:16px">DAY ${d} · GOLD EDITION</span></div>`).join("")}
-  </div>
-  <section class="pn pad" id="cdet" style="margin-top:22px" hidden></section></div>`;
-  $$("[data-ci]").forEach(b=>b.onclick=async()=>{
-    const i=Number(b.dataset.ci),d=$("#cdet");d.hidden=false;
-    const langs=Object.keys(S.courses).filter(l=>l!=="English");
-    d.innerHTML=`<h2 style="font-size:34px;color:#b01818">${esc(CATCH[i][0])}</h2><div class="small">— ${esc(CATCH[i][1])}</div><div id="ctr" style="margin-top:12px;display:flex;flex-direction:column;gap:8px">${langs.map(l=>`<div><b class="cap" style="font-size:18px">${esc(langInfo(l).nat.toUpperCase())}:</b> <span class="tl" data-tl="${esc(l)}">…</span></div>`).join("")}</div>`;
-    if(phone()){const home_=d.parentNode;sheet("Catchphrase",d,()=>{d.hidden=true;home_&&home_.appendChild(d)})}else d.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
-    for(const l of langs){try{const t=await translateCatch(i,l);const el=d.querySelector(`[data-tl="${CSS.escape(l)}"]`);if(el)el.textContent="« "+t+" »"}catch(e){}}
-  });
+  const newest=items.length?items[items.length-1]:null;
+  const nextGold=Object.keys(GOLD_DAYS).map(Number).find(d=>d>st);
+  const wall=items.slice().reverse().map((x,k)=>cpCover(x.i,{btn:true,gold:x.gold,k,day:x.gold?Object.keys(GOLD_DAYS).find(d=>GOLD_DAYS[d]===x.i):x.i+1,newest:x===newest})).join("");
+  const packs=(n<CATCH_TOTAL?[1,2,3].map(k=>cpPack(st+k,false,k)):[]).concat(nextGold?[cpPack(nextGold,true,4)]:[]).join("");
+  app.innerHTML=`<div class="wrap cp-wall">
+  <div class="cp-head"><h1 class="cap">MY CATCHPHRASE WALL</h1><span><b>${n} of ${CATCH_TOTAL}</b> collected · ${n<CATCH_TOTAL?"keep your streak to open the next pack":"you've collected them all!"}</span></div>
+  <div class="cp-grid${phone()?"":" lap"}">
+    <div class="cp-spread">${wall||`<div class="pn pad" style="grid-column:1/-1"><b class="cap" style="font-size:26px">YOUR WALL IS EMPTY</b><p class="small" style="margin:6px 0 0">Finish your first day and your first catchphrase goes up here.</p></div>`}${packs}</div>
+    ${phone()?"":`<aside class="cp-side" id="cdet">${newest?"":""}</aside>`}
+  </div></div>`;
+  cpLive(app);
+  const show=(i,gold)=>{
+    const langs=Object.keys(S.courses).filter(l=>l!=="English"),x=items.find(y=>y.i===i&&!!y.gold===gold)||{};
+    const day=gold?Object.keys(GOLD_DAYS).find(d=>GOLD_DAYS[d]===i):i+1;
+    const html=`<div class="cap" style="font-size:16px;letter-spacing:.06em">${x===newest?"YOUR NEWEST · ":""}DAY ${day}${gold?" · GOLD EDITION":""}</div>
+      <div class="cp-bigwrap">${cpCover(i,{big:true,gold,day})}</div>
+      <div class="small" style="margin-top:22px">${esc(CATCH[i][1])}${CATCH[i][2]!==CATCH[i][1]?" · "+esc(CATCH[i][2]):""}${x.date?` · collected ${esc(x.date)}`:""}</div>
+      <div class="cp-bubs">${langs.length?langs.map(l=>`<div class="sb"><b>${esc(langInfo(l).nat.toUpperCase())}</b><span class="tl" data-tl="${esc(l)}">…</span></div>`).join(""):`<p class="small">Add a language and its translation shows here.</p>`}</div>`;
+    let box=$("#cdet");
+    if(phone()){const d=document.createElement("div");d.innerHTML=html;sheet("Catchphrase",d);box=d}else box.innerHTML=html;
+    cpLive(box);
+    langs.forEach(async l=>{try{const t=await translateCatch(i,l);const el=box.querySelector(`[data-tl="${CSS.escape(l)}"]`);if(el)el.textContent="« "+t+" »"}catch(e){const el=box.querySelector(`[data-tl="${CSS.escape(l)}"]`);if(el)el.textContent="(couldn't translate right now)"}});
+  };
+  $$("[data-ci]").forEach(b=>{const go=()=>{$$("[data-ci]").forEach(y=>y.classList.remove("sel"));b.classList.add("sel");show(Number(b.dataset.ci),b.dataset.g==="1")};
+    b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  if(newest&&!phone()){show(newest.i,!!newest.gold);const f=$(`[data-ci="${newest.i}"][data-g="${newest.gold?1:0}"]`);if(f)f.classList.add("sel")}
 }
 
 /* ---------- phrase bank with the bin ---------- */
