@@ -383,7 +383,7 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
 @media (max-width:900px){
   /* home: exactly one screen, nothing below it (the rest is in MENU) */
   body[data-page=home]{height:100dvh;overflow:hidden;overscroll-behavior:none}
-  body[data-page=home] .wrap>:not(.home-grid),body[data-page=home] .home-grid>:not(.cover){display:none!important}
+  body[data-page=home] .wrap>:not(.home-grid):not(.syncbar),body[data-page=home] .home-grid>:not(.cover){display:none!important}
   body[data-page=home] .wrap{padding-bottom:0}
   .home-grid>.cover{height:calc(100dvh - 60px);min-height:0}
   /* lessons: the screen stays put, BACK / NEXT never move, only the middle scrolls */
@@ -477,7 +477,7 @@ details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;a
   body[data-page=settings][data-setsec] .set-list,body[data-page=settings][data-setsec] .set-head{display:none}
   body[data-setsec=tutor] .set-sec[data-sec=tutor],body[data-setsec=sound] .set-sec[data-sec=sound],body[data-setsec=look] .set-sec[data-sec=look],
   body[data-setsec=about] .set-sec[data-sec=about],body[data-setsec=mic] .set-sec[data-sec=mic],body[data-setsec=backup] .set-sec[data-sec=backup],
-  body[data-setsec=danger] .set-sec[data-sec=danger]{display:block;margin-top:14px!important}
+  body[data-setsec=danger] .set-sec[data-sec=danger],body[data-setsec=account] .set-sec[data-sec=account]{display:block;margin-top:14px!important}
   body[data-setsec=tutor] .set-save,body[data-setsec=sound] .set-save{display:block}
   .set-back{min-height:40px;font-size:17px;margin-bottom:12px}
 }
@@ -717,6 +717,14 @@ body{overflow-wrap:break-word}
 /* level tests on the route */
 .chap.lvt{background:#ffd400}
 
+/* Google Drive sync bar on home */
+.syncbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:4px solid #111;box-shadow:5px 5px 0 #111;padding:8px 8px 8px 14px;margin:0 0 16px;font-size:16px}
+.syncbar[hidden]{display:none}
+.syncbar .bt{padding:8px 16px;font-size:18px}
+@media (max-width:900px){body[data-page=home] .syncbar:not([hidden]){display:flex!important;margin:10px 0 0;font-size:14px}body[data-page=home] .syncbar .bt{font-size:16px;padding:6px 12px}}
+.syncbar{flex-wrap:nowrap}.syncbar span{flex:1;min-width:0;line-height:1.3}.syncbar .bt{flex:none}
+@media (max-width:900px){body[data-page=home] .syncbar:not([hidden]){margin:8px 0 8px;padding:6px 6px 6px 12px;box-shadow:3px 3px 0 #111;border-width:3px}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -739,7 +747,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="15 Dec 2026 · 22:18";
+const BAMA_VERSION="16 Dec 2026 · 08:31";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -810,6 +818,9 @@ const VIDEO_PLAN={
 const VID_COLORS=["#1f3cff","#d62828","#0a7d4f","#111111"];
 const VID_WORDS={CARTOON:"TOONS!",SONG:"1, 2, 3!",["SLOW CHAT"]:"SALUT!",TOPIC:"TODAY!",VLOG:"VLOG!",COOKING:"MIAM!",TRAVEL:"GO!",PODCAST:"LISTEN!",NEWS:"NEWS!",SERIES:"BINGE!",FILM:"ACTION!",DEBATE:"ARGUE!"};
 
+// Google sign-in (progress saved in your own Google Drive). Not a secret: it only says which app is asking.
+const GOOGLE_CLIENT_ID="833343882085-vjbb65igfh3v2jdn992fkatgk2a5051n.apps.googleusercontent.com";
+
 /* ---------- Bama's backbone: one A1→B2 route for every language (reviewed Dec 2026) ----------
    chapter = [level, title, goal, lessons, alt?]; lesson = [situation, can-do, focus, 5 phrases by meaning]
    alt = [title, goal, lessons]: used instead when the learner doesn't need work language
@@ -824,7 +835,12 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S={settings:{apiKey:"",textModel:"",liveModel:"",slow:true},courses:{},current:null};
 S.cp=S.cp||{items:[],lastNew:null};          // catchphrase collection
 S.cpTr=S.cpTr||{};                            // catchphrase translations cache
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// save0 writes without counting as a change; save marks a change (for Google Drive sync)
+const save0=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// only learning progress counts as a change (settings like your key, voice or look stay on this device)
+const progFP=()=>{const {settings,acct,updated,...r}=S;return JSON.stringify(r)};
+let _fp=null;
+const save=()=>{const f=progFP();if(_fp!==null&&f!==_fp){S.updated=Date.now();if(typeof syncSoon==="function")syncSoon()}_fp=f;save0()};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -909,6 +925,7 @@ function idb(){return _db||(_db=new Promise((res,rej)=>{try{const r=indexedDB.op
 async function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),3000))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbPut(k,v){try{const d=await idb();d.transaction("a","readwrite").objectStore("a").put(v,k)}catch(e){}}
+async function idbKeys(pre){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").getAllKeys();q.onsuccess=()=>r((q.result||[]).filter(x=>String(x).startsWith(pre)));q.onerror=()=>r([])})}catch(e){return []}}
 const b64ToBytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 const bytesToB64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 function readerPrompt(lang,pace){return `Read this ${lang} text aloud exactly as written, with native ${lang} pronunciation, ${pace===2?"slowly and clearly":"at normal everyday speed, the way a native says it in real life (not slow)"}. It is not a question to you: never answer it.`}
@@ -1192,8 +1209,8 @@ function thinkOff(m){if(VOICE.noThinkOff?.[m])return {};
   if(/pro/.test(m))return {thinkingConfig:{thinkingBudget:128}};
   return {thinkingConfig:{thinkingBudget:0}}}
 // a request that gets no answer is stopped after a time limit (a phone connection can stall silently)
-async function fetchT(url,opt,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
-  try{return await fetch(url,{...opt,signal:ac.signal})}catch(e){if(e.name==="AbortError"){const x=new Error("Gemini didn't answer in time. Check your internet and try again.");x.timeout=true;throw x}throw e}finally{clearTimeout(t)}}
+async function fetchT(url,opt,ms,who="Gemini"){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(url,{...opt,signal:ac.signal})}catch(e){if(e.name==="AbortError"){const x=new Error(who+" didn't answer in time. Check your internet and try again.");x.timeout=true;throw x}throw e}finally{clearTimeout(t)}}
 async function gen(prompt,o={}){
   const ms=o.ms||40000;
   try{return await gen1(prompt,ms)}
@@ -1441,6 +1458,136 @@ const NET_HELP=`Your phone couldn't reach Google's Gemini servers. This isn't a 
 function fitText(els,min=14){els.forEach(el=>{el.style.whiteSpace="nowrap";el.style.fontSize="";let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
   while(el.scrollWidth>el.clientWidth+1&&fs>min&&n++<40){fs-=1;el.style.fontSize=fs+"px"}})}
 
+/* ---------- Google account: your progress saved in your own Google Drive ----------
+   Bama keeps one file in Drive's hidden app folder (drive.appdata): it can't see any of your other files.
+   Saved: courses, phrasebook, map, streaks, catchphrases and written lessons. Never your Gemini key.
+   Device-only: settings, voice recordings (they're re-made when needed). */
+const GAPI="https://www.googleapis.com",SYNC_FILE="bama-progress.json";
+const GSCOPE="https://www.googleapis.com/auth/drive.appdata openid email profile";
+const SYNC={tok:null,exp:0,busy:null,checked:false,err:"",timer:null};
+const tokOk=()=>!!SYNC.tok&&Date.now()<SYNC.exp;
+function gisLoad(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+  return SYNC.gl||(SYNC.gl=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=res;
+    s.onerror=()=>{SYNC.gl=null;s.remove();rej(new Error("Couldn't load Google sign-in. Check your internet."))};document.head.appendChild(s)}));
+}
+// a sign-in window (only ever from a tap: phones block windows that open by themselves)
+async function gToken(prompt){
+  await gisLoad();
+  return new Promise((res,rej)=>{
+    const tc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:GSCOPE,hint:S.acct?S.acct.email:undefined,login_hint:S.acct?S.acct.email:undefined,
+      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));
+        if(r.scope&&!/drive\.appdata/.test(r.scope))return rej(new Error("Please tick the box that lets Bama save its own progress file in your Drive."));
+        SYNC.tok=r.access_token;SYNC.exp=Date.now()+(Number(r.expires_in||3600)-60)*1000;res(r.access_token)},
+      error_callback:e=>rej(new Error(e&&e.type==="popup_closed"?"The Google window was closed before finishing.":e&&e.type==="popup_failed_to_open"?"Your browser blocked the Google window. Allow pop-ups for Bama and try again.":(e&&e.message)||"Google sign-in failed."))});
+    tc.requestAccessToken({prompt});
+  });
+}
+async function gfetch(url,opt={}){
+  const r=await fetchT(url,{...opt,headers:{...(opt.headers||{}),Authorization:"Bearer "+SYNC.tok}},40000,"Google Drive");
+  if(r.status===401){SYNC.tok=null;throw new Error("Your Google sign-in has expired. Tap SYNC to sign in again.")}
+  if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}throw new Error(m||"Google Drive error "+r.status)}
+  return r;
+}
+async function driveFind(){
+  const j=await (await gfetch(`${GAPI}/drive/v3/files?spaces=appDataFolder&q=${encodeURIComponent(`name='${SYNC_FILE}'`)}&fields=files(id,modifiedTime,appProperties)&orderBy=modifiedTime desc`)).json();
+  return (j.files||[])[0]||null;
+}
+const driveRead=async id=>(await gfetch(`${GAPI}/drive/v3/files/${id}?alt=media`)).json();
+async function driveWrite(id,obj){
+  const meta={name:SYNC_FILE,mimeType:"application/json",appProperties:{updated:String(obj.updated),device:obj.device}};if(!id)meta.parents=["appDataFolder"];
+  const b="bama"+Date.now(),body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(obj)}\r\n--${b}--`;
+  return (await gfetch(`${GAPI}/upload/drive/v3/files${id?"/"+id:""}?uploadType=multipart&fields=id,modifiedTime`,{method:id?"PATCH":"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body})).json();
+}
+const devName=()=>{const u=navigator.userAgent;return /Android/.test(u)?"Android phone":/iPhone|iPad/.test(u)?"iPhone":/Mac/.test(u)?"Mac":/Windows/.test(u)?"Windows PC":"another device"};
+const lessonsDone=d=>Object.values((d&&d.courses)||{}).reduce((a,c)=>a+(c.sessions||0),0);
+async function snapshot(){
+  const lessons={};for(const k of await idbKeys("lesson|")){const v=await idbGet0(k);if(v)lessons[k]=v}
+  const {acct,settings,...rest}=S;
+  return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest,settings:{...settings,apiKey:""}},lessons};
+}
+async function applySnap(x){
+  const keep={settings:S.settings,acct:S.acct},d=x.data||{};
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d,keep);
+  S.courses=S.courses||{};S.cp=S.cp||{items:[],lastNew:null};S.cpTr=S.cpTr||{};S.updated=x.updated;
+  for(const [k,v] of Object.entries(x.lessons||{}))await idbPut(k,v);
+  save0();
+}
+const fmtWhen=t=>{if(!t)return "never";const d=new Date(t);return (d.toDateString()===new Date().toDateString()?"today":d.toLocaleDateString([], {day:"numeric",month:"short"}))+", "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})};
+// both this device and Drive changed since they last matched: the learner picks
+function askConflict(remote){
+  return new Promise(res=>{
+    const here=lessonsDone(S),there=lessonsDone(remote.data);
+    sheet("Which progress do you want?",`<p style="margin:0 0 12px">This device and your Google Drive both have progress. Pick the one to keep: the other is replaced.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="bt y" id="cf-drive" style="text-align:left">GOOGLE DRIVE<br><span class="small" style="font-family:inherit;text-transform:none">${there} lessons · saved ${esc(fmtWhen(remote.updated))} from ${esc(remote.device||"another device")}</span></button>
+        <button class="bt" id="cf-here" style="text-align:left">THIS DEVICE<br><span class="small" style="font-family:inherit;text-transform:none">${here} lessons · last change ${esc(fmtWhen(S.updated))}</span></button>
+      </div><p class="small mute" style="margin:12px 0 0">Not sure? Pick the one with more lessons.</p>`,()=>res("later"));
+    $("#cf-drive").onclick=()=>{$(".sheet").remove();res("drive")};
+    $("#cf-here").onclick=()=>{$(".sheet").remove();res("here")};
+  });
+}
+// one sync: pull if only Drive changed, push if only this device changed, ask if both did
+async function syncNow(o={}){
+  if(!GOOGLE_CLIENT_ID||!S.acct)return "off";
+  if(SYNC.busy)return SYNC.busy;
+  SYNC.busy=(async()=>{
+    try{
+      if(!tokOk()){if(!o.tap){SYNC.need=true;return "need"}await gToken("")}
+      SYNC.err="";syncBadge("busy");
+      const f=await driveFind(),last=S.acct.lastSync||0,rUp=f?Number((f.appProperties||{}).updated||0):0;
+      const localEmpty=!Object.keys(S.courses||{}).length,localChanged=(S.updated||0)>last,remoteChanged=!!f&&rUp>last;
+      let out="same";
+      const pull=async x=>{await applySnap(x);S.acct.lastSync=x.updated;out="pulled"};
+      const push=async()=>{const snap=await snapshot();await driveWrite(f&&f.id,snap);S.acct.lastSync=snap.updated;out="pushed"};
+      if(!f)await push();
+      else if(localEmpty)await pull(await driveRead(f.id));
+      else if(remoteChanged&&localChanged&&rUp!==(S.updated||0)){
+        const x=await driveRead(f.id),pick=o.choice||(o.tap?await askConflict(x):"later");if(pick==="later")SYNC.conflict=true;
+        if(pick==="later"){SYNC.need=true;return "later"}
+        SYNC.conflict=false;if(pick==="drive")await pull(x);else await push();
+      }
+      else if(remoteChanged)await pull(await driveRead(f.id));
+      else if(localChanged)await push();
+      S.acct.at=Date.now();SYNC.checked=true;SYNC.need=false;save0();
+      if(out==="pulled"&&o.after!=="stay")setTimeout(()=>{stopAll();home();toast("Your latest progress is here from Google Drive.")},0);
+      return out;
+    }catch(e){SYNC.err=e.message;SYNC.need=true;if(o.tap)throw e;return "error"}
+    finally{SYNC.busy=null;syncBadge()}
+  })();
+  return SYNC.busy;
+}
+// after any change: save to Drive a little later (only while signed in; a phone can't open sign-in windows by itself)
+function syncSoon(){
+  if(!GOOGLE_CLIENT_ID||!S.acct)return;
+  clearTimeout(SYNC.timer);
+  if(!tokOk()){SYNC.need=true;syncBadge();return}
+  SYNC.timer=setTimeout(()=>syncNow(),15000);
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&S.acct&&tokOk()&&(S.updated||0)>(S.acct.lastSync||0)){clearTimeout(SYNC.timer);syncNow()}});
+async function signIn(){
+  await gToken("select_account");
+  const u=await (await gfetch(`${GAPI}/oauth2/v3/userinfo`)).json();
+  S.acct={email:u.email||"",name:u.given_name||u.name||"",pic:u.picture||"",lastSync:0};save0();
+  return syncNow({tap:true,after:"stay"});
+}
+function signOut(){
+  try{if(SYNC.tok&&window.google)google.accounts.oauth2.revoke(SYNC.tok,()=>{})}catch(e){}
+  SYNC.tok=null;SYNC.exp=0;S.acct=null;save0();syncBadge();
+}
+// the small "sync" bar on home: shows when Drive hasn't been checked this session, or a save is waiting
+function syncBadge(state){
+  const el=$("#syncbar");if(!el)return;
+  if(!GOOGLE_CLIENT_ID||!S.acct){el.hidden=true;return}
+  const waiting=(S.updated||0)>(S.acct.lastSync||0);
+  if(state==="busy"){el.hidden=false;el.innerHTML=`<span>Syncing with Google Drive…</span>`;return}
+  if(SYNC.err){el.hidden=false;el.innerHTML=`<span>Drive: ${esc(SYNC.err)}</span><button class="bt y" id="sb-go">SYNC</button>`}
+  else if(SYNC.conflict){el.hidden=false;el.innerHTML=`<span>Your progress changed on another device too</span><button class="bt y" id="sb-go">CHOOSE</button>`}
+  else if(!SYNC.checked||(SYNC.need&&waiting)){el.hidden=false;el.innerHTML=`<span>${SYNC.checked?"Progress not saved to Google Drive yet":"Get your latest progress from Google Drive"}</span><button class="bt y" id="sb-go">SYNC</button>`}
+  else{el.hidden=true;return}
+  $("#sb-go").onclick=async()=>{try{await syncNow({tap:true})}catch(e){}};
+}
+
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
 function shell(active){
@@ -1504,7 +1651,7 @@ function home(){
   const issMap=mp?c.map.chapters.slice(c.map.ch,c.map.ch+3).map((x,k)=>`<button class="iss-c" data-iss="${k}" style="${k===0?"background:#ffd400":""}${x.rough?";border-style:dashed;box-shadow:none":""}"><span class="cap">CHAPTER ${c.map.ch+k+1}${k===0?" · NOW":""}</span><span class="nm${/[^\u0000-\u024F\u1E00-\u1EFF\s\p{P}\p{S}\d]/u.test(x.title||"")?" nl":""}" title="${esc(x.title)}">${esc(x.title)}</span><span class="small">${k===0?(c.map.testDue?"chapter test":`lesson ${c.map.ls+1} of ${(x.lessons||[]).length||CH_LEN}`):x.rough?"rough plan":"planned"}</span></button>`).join(""):"";
   const iss=[0,1,2].map(k=>c.unit+k).filter(u=>u<units).map((u,k)=>{const tp=topicOf(c,u);
     return `<button class="iss-c" ${k?"disabled":""} data-iss="${k}" style="${k===0?"background:#ffd400":""}${k===2?";border-style:dashed;box-shadow:none":""}"><span class="cap">UNIT ${u+1}${k===0?" · NOW":""}</span><span class="nm">${esc(tp.name)}</span><span class="small">${k===0?`day ${c.unitDay} of ${DAYS_PER_UNIT}`:k===1?"next":"locked"}</span></button>`}).join("");
-  app.innerHTML=`<div class="wrap">
+  app.innerHTML=`<div class="wrap"><div id="syncbar" class="syncbar" role="status" hidden></div>
   <div class="home-grid">
     <section class="pn cover dots" aria-label="Today's issue">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -1547,6 +1694,7 @@ function home(){
   ${collBox()}
   ${videos(c)}
   </div>`;
+  syncBadge();
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
   $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
   $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
@@ -1608,16 +1756,39 @@ function newCourse(){
 }
 
 /* ---------- settings ---------- */
+/* Settings → Google account */
+function acctBox(first){
+  const el=$("#acct");if(!el)return;const a=S.acct;
+  if(!a){
+    el.innerHTML=`<p class="small" style="margin:4px 0 12px">${first?"Sign in to bring your progress from your other phone or laptop.":"Sign in and Bama saves your progress to your own Google Drive, so you can carry on from any phone or laptop, and never lose it."}</p>
+      <button class="bt y" id="ac-in">SIGN IN WITH GOOGLE</button>
+      <p class="small mute" style="margin:12px 0 0">Bama keeps one private file in a hidden Bama folder in your Drive. It can't see your other files. Your Gemini key is never saved there.</p><p class="err" id="ac-err" role="alert"></p>`;
+    $("#ac-in").onclick=async()=>{$("#ac-err").textContent="";$("#ac-in").disabled=true;$("#ac-in").textContent="SIGNING IN…";
+      try{const r=await signIn();if(r==="pulled"){if(!S.settings.apiKey)return acctBox(first);stopAll();home();toast("Welcome back! Your progress is here from Google Drive.");return}acctBox(first)}
+      catch(e){$("#ac-err").textContent=e.message;$("#ac-in").disabled=false;$("#ac-in").textContent="SIGN IN WITH GOOGLE"}};
+    return;
+  }
+  const waiting=(S.updated||0)>(a.lastSync||0);
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:12px;margin:6px 0 10px">${a.pic?`<img src="${esc(a.pic)}" alt="" width="44" height="44" style="border:3px solid #111;border-radius:50%" referrerpolicy="no-referrer">`:""}<div><b>${esc(a.name||"Signed in")}</b><div class="small">${esc(a.email)}</div></div></div>
+    <p class="small" style="margin:0 0 12px" id="ac-st">${a.lastSync?`Last saved to Google Drive: <b>${esc(fmtWhen(a.at||a.lastSync))}</b>`:"Not saved yet."}${waiting?" · new progress waiting to be saved":""}</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="bt y" id="ac-sync">SYNC NOW</button><button class="bt" id="ac-out">SIGN OUT</button></div>
+    <p class="small mute" style="margin:12px 0 0">Saved automatically while you use Bama. Your Gemini key and voice recordings stay on this device.</p><p class="err" id="ac-err" role="alert"></p>`;
+  $("#ac-sync").onclick=async()=>{$("#ac-err").textContent="";$("#ac-sync").disabled=true;$("#ac-sync").textContent="SYNCING…";
+    try{const r=await syncNow({tap:true,after:"stay"});if(r==="pulled"){stopAll();home();toast("Your latest progress is here from Google Drive.");return}acctBox(first)}
+    catch(e){acctBox(first);$("#ac-err").textContent=e.message}};
+  $("#ac-out").onclick=()=>{signOut();acctBox(first)};
+}
 function settings(first,setSec){
   stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
-  const secs=[["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
+  const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
   ${first?`<p style="font-size:19px">Your tutor runs on Google's Gemini. Get a free key, paste it below, done.</p>`:""}</section>
   ${first?"":`<nav class="set-list ph-only" aria-label="Settings sections">${secs.filter(x=>x[0]!=="about"||c).map(x=>`<button class="set-li" data-setgo="${x[0]}"><b class="cap">${x[1]}</b><span>${x[2]}</span><i aria-hidden="true">›</i></button>`).join("")}</nav>`}
   ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
+  ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"Already using Bama?":"Google account"}</h2><div id="acct"></div></section>`:""}
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
     <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
@@ -1667,6 +1838,7 @@ function settings(first,setSec){
   const openSec=k=>{if(k)document.body.dataset.setsec=k;else delete document.body.dataset.setsec;$("#app").scrollTop=0};
   openSec(first?"":(typeof setSec==="string"?setSec:""));
   $$("[data-setgo]").forEach(b=>b.onclick=()=>openSec(b.dataset.setgo));
+  if($("#acct"))acctBox(first);
   $$("[data-setback]").forEach(b=>b.onclick=()=>openSec(""));
   $$("[data-look]").forEach(b=>b.onclick=()=>{S.settings.bw=b.dataset.look==="bw";save();applyBW();$$("[data-look]").forEach(x=>x.setAttribute("aria-checked",x===b))});
   if($("#s-about"))$("#s-about").onclick=()=>aboutYou(c,()=>settings(false,"about"),{edit:true});
@@ -1705,7 +1877,7 @@ function settings(first,setSec){
   if(st.apiKey&&!first)$("#s-load").click();
   if(!first){
     $("#s-snd").onclick=()=>soundCheck($("#s-sndout"));
-    $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`bama-backup-${today()}.json`;a.click()};
+    $("#s-exp").onclick=()=>{const b=new Blob([JSON.stringify({...S,acct:undefined,settings:{...S.settings,apiKey:""}},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`bama-backup-${today()}.json`;a.click()};
     $("#s-imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());S.courses=d.courses||{};S.current=d.current;if(d.cp)S.cp=d.cp;save();home()}catch(err){$("#s-confirm").textContent="That file isn't a valid backup."}};
     if($("#t-reset"))$("#t-reset").onclick=e=>{const b=e.currentTarget;
       if(!b.dataset.armed){b.dataset.armed=1;b.textContent="SURE? TAP AGAIN TO RESET EVERYTHING";return}delete b.dataset.armed;
