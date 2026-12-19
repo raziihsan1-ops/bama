@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:49";
+const BAMA_VERSION="19 Dec 2026 · 16:57";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -3681,37 +3681,47 @@ ${p.likes&&p.likes.length?`They are into: ${p.likes.join(", ")}. Lean that way w
 ${liked.length?`They liked: ${liked.join(", ")}. More in that spirit.`:""}
 ${hated.length?`They did not like: ${hated.join(", ")}. Avoid these and anything close to them.`:""}
 ${seen.length?`Already suggested, so give different ones: ${seen.slice(-20).join(", ")}.`:""}
-Return only JSON: {"picks":[exactly 6 items {"name":"the title of ONE real video, as it is written on YouTube","channel":"the channel that posted it","kind":"ONE short word in ${E} for the sort of thing it is","what":"one short ${E} line: what happens in it","why":"one short ${E} line: why it suits them now","q":"a YouTube search that lands on that exact video: the title in quotes, then the channel name"}]}
+Return only JSON: {"picks":[exactly 6 items {"name":"a short plain label in ${E} for this video","channel":"the exact name of a real ${L} YouTube channel","q":"3 to 6 words in ${L} to type into YouTube search to find this kind of video on that channel","kind":"ONE short word in ${E} for the sort of thing it is","what":"one short ${E} line: what it is","why":"one short ${E} line: why it suits them"}]}
 Rules:
-- Each pick is ONE video, not a channel. Give the video's own title, and the channel that posted it.
-- It must be a real video that exists on YouTube today, from a well known ${L} channel. Never invent a title. If you are not sure a video exists, give a well known one from that channel that you are sure about.
+- The CHANNEL must be real and well known, spelled exactly as it is on YouTube. This matters most: Bama searches YouTube with it.
+- Do NOT write a video title. You cannot know exact titles, and a made up one finds nothing. Give "q": a few ordinary words someone would actually type to find that sort of video on that channel.
+- Six different channels. Do not give six of the same sort.
 - It must be in ${L}, made by and for ${L} speakers. Not dubbed, not a learning channel${lv==="A1"||lv==="A2"?" unless the level above asks for one":""}.
-- Six different videos from six different channels. Do not give six of the same sort.
 - Nothing with adult content, and nothing frightening for a beginner.`);
   let picks=(j.picks||[]).filter(x=>x&&x.name&&x.q).slice(0,6);
   if(!picks.length)throw new Error("no picks");
   // turn each one into an actual video on YouTube
   VID_YT.off=false;
   let hit=0,miss=0,bad="",shorts=0;   // what the lookup did, so a failure can be read afterwards
-  const cand=await Promise.all(picks.map(async x=>{
-    try{return await ytFind(ytQuery(x))}
-    catch(e){
-      if(!bad)bad=(e.code||"?")+" "+(e.message||"").slice(0,60);
-      if(e.code===401||e.code===403||e.code===400)VID_YT.off=true;
-      return null}
-  }));
+  const tryFind=async q=>{try{return await ytFind(q)}
+    catch(e){if(!bad)bad=(e.code||"?")+" "+(e.message||"").slice(0,60);
+      if(e.code===401||e.code===403||e.code===400)VID_YT.off=true;return null}};
+  const cand=await Promise.all(picks.map(x=>tryFind(ytQuery(x))));
   // one call for every candidate's length, then keep only real videos
   const ids=[...new Set(cand.filter(Boolean).flat().map(r=>r.id))];
   const len=ids.length?await ytLengths(ids):{};
-  const found=picks.map((x,i)=>{
-    const list=cand[i];if(!list)return x;
+  const take=(x,list,len)=>{
+    if(!list)return null;
     const okay=list.filter(r=>(len[r.id]||0)>MIN_VID);
     shorts+=list.length-okay.length;
-    const r=okay[0];
-    if(!r){miss++;return x}
-    hit++;
-    return {...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb,secs:len[r.id]||0};
-  });
+    return okay[0]||null;
+  };
+  let found=picks.map((x,i)=>{const r=take(x,cand[i],len);
+    return r?{...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb,secs:len[r.id]||0}:x});
+  // nothing found for a pick? search the channel on its own - that always exists
+  const retry=found.map((x,i)=>x.id||!x.channel?null:String(x.channel));
+  if(retry.some(Boolean)){
+    const more=await Promise.all(retry.map(q=>q?tryFind(q):null));
+    const ids2=[...new Set(more.filter(Boolean).flat().map(r=>r.id))];
+    const len2=ids2.length?await ytLengths(ids2):{};
+    found=found.map((x,i)=>{
+      if(x.id||!more[i])return x;
+      const r=take(x,more[i],len2);
+      return r?{...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb,secs:len2[r.id]||0}
+              :{...x,q:x.channel||x.q};     // at least send the search to the channel, not to an invented title
+    });
+  }
+  hit=found.filter(x=>x.id).length;miss=found.length-hit;
   if(typeof logEv==="function")logEv(`YouTube: ${hit} found, ${miss} no match, ${shorts} shorts skipped${bad?", error "+bad:""}`);
   picks=found;
   S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
