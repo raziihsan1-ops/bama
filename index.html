@@ -873,6 +873,20 @@ body{overflow-wrap:break-word}
 .mi.mc-7{border-left:12px solid #111}
 body.bw .mi[class*="mc-"]{border-left-color:#111}
 
+/* put Bama on your home screen: the one orange thing on the page */
+.instbar{display:flex;align-items:center;gap:14px;background:#e07b00;color:#fff;border:4px solid #111;
+  box-shadow:6px 6px 0 #111;padding:12px 14px;margin:0 0 18px;position:relative}
+.instbar-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.instbar-t b{font-size:clamp(19px,2.4vw,25px);letter-spacing:.01em;line-height:1.05}
+.instbar-t span{font-size:15px;opacity:.95}
+.instbar .bt{background:#fff;color:#111;flex:0 0 auto;min-height:44px;font-size:18px;padding:6px 20px}
+.instbar-x{background:#ffd400;border:3px solid #111;width:34px;height:34px;display:inline-flex;align-items:center;
+  justify-content:center;cursor:pointer;flex:0 0 auto;padding:0}
+.instbar-x:hover{background:#fff}
+body.bw .instbar{background:#111;color:#fff}
+body.bw .instbar-x{background:#fff}
+@media (max-width:640px){.instbar{flex-wrap:wrap;gap:10px}.instbar .bt{width:100%}.instbar-x{position:absolute;top:8px;right:8px}}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -896,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 15:34";
+const BAMA_VERSION="19 Dec 2026 · 15:41";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2114,6 +2128,7 @@ addEventListener("popstate",()=>{
   BACKNAV.lock=true;
   try{(BACK_GO[to]||BACK_GO.home)()}catch(e){try{home()}catch(x){}}finally{BACKNAV.lock=false}
 });
+function st_hideInstall(){return !!(S.settings&&S.settings.noInstBar)}
 function shell(active){
   navPush(active||"home");
   {const c=course();if(c&&c.session&&c.session.replay)endReplay(c)}
@@ -2196,6 +2211,8 @@ function home(){
   const c=course(),li=langInfo(c.lang),t=topicOf(c),ph=PHASES[t.phase];
   c.bin=c.bin||[];purgeBin(c);
   theme(c.lang);shell("home");
+  // the install bar can be put away, and it never shows once Bama is installed
+
   const st=liveStreak(c),doneToday=c.lastDone===today();
   const s=c.session&&c.session.started===today()?c.session:null;
   const stepNow=s?Math.min(s.step,6):0,inSession=s&&s.step>0&&s.step<6;
@@ -2209,6 +2226,11 @@ function home(){
   const iss=[0,1,2].map(k=>c.unit+k).filter(u=>u<units).map((u,k)=>{const tp=topicOf(c,u);
     return `<button class="iss-c" ${k?"disabled":""} data-iss="${k}" style="${k===0?"background:#ffd400":""}${k===2?";border-style:dashed;box-shadow:none":""}"><span class="cap">UNIT ${u+1}${k===0?" · NOW":""}</span><span class="nm">${esc(tp.name)}</span><span class="small">${k===0?`day ${c.unitDay} of ${DAYS_PER_UNIT}`:k===1?"next":"locked"}</span></button>`}).join("");
   app.innerHTML=`<div class="wrap"><div id="syncbar" class="syncbar" role="status" hidden></div>
+  ${instWhere()==="done"||st_hideInstall()?"":`<section class="instbar">
+    <div class="instbar-t"><b class="cap">${window.__install?"INSTALL BAMA ON THIS DEVICE":"PUT BAMA ON YOUR HOME SCREEN"}</b>
+      <span>Its own icon, full screen, no address bar.</span></div>
+    <button class="bt" id="hb-inst">${window.__install?"INSTALL":"HOW"}</button>
+    <button class="instbar-x" id="hb-nox" aria-label="Hide this">${ICN.x(16,"#111")}</button></section>`}
   <div class="home-grid">
     <section class="pn cover dots" aria-label="Today's issue">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -2253,6 +2275,8 @@ function home(){
   syncBadge();
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
   $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
+  if($("#hb-inst"))$("#hb-inst").onclick=installApp;
+  if($("#hb-nox"))$("#hb-nox").onclick=()=>{S.settings.noInstBar=true;save();home()};
   $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
   $("#free").onclick=freeTalk;$("#h-vids")&&($("#h-vids").onclick=videosPage);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
