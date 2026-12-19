@@ -836,6 +836,29 @@ body{overflow-wrap:break-word}
   .home-grid>.cover>:first-child{margin-top:0}
 }
 
+/* the course map: names first, details behind one switch */
+.lsns .lsn .lsn-d{display:none}
+.lsn-cb{position:absolute;opacity:0;width:0;height:0}
+.lsn-cb:checked ~ .lsns .lsn .lsn-d{display:block}
+.lsn-sw{display:inline-flex;align-items:center;gap:9px;margin:2px 0 10px;font:700 15px 'Comic Neue',sans-serif;cursor:pointer}
+.lsn-sw .box{width:22px;height:22px;border:3px solid var(--ink);background:#fff;display:inline-block;flex:none}
+.lsn-cb:checked ~ .lsn-sw .box{background:var(--yel)}
+.lsn-cb:focus-visible ~ .lsn-sw .box{outline:3px solid #1f3cff;outline-offset:2px}
+.lsns .lsn.now .lsn-d{display:block}
+/* the catchphrase wall on a phone: a shelf of small covers, tap one to see it big */
+@media (max-width:900px){
+  .cp-spread{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;padding:16px 12px 26px}
+}
+@media (max-width:420px){
+  .cp-spread{gap:14px 8px;padding:14px 10px 22px}
+}
+
+/* small covers on a phone: no truncated name tag, the big view carries it */
+@media (max-width:900px){
+  .cp-spread .cv-who{display:none}
+  .cp-spread .cv-new{transform:scale(.72) rotate(-14deg);transform-origin:top left}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -859,7 +882,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 10:26";
+const BAMA_VERSION="19 Dec 2026 · 11:10";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1967,16 +1990,22 @@ async function syncNow(o={}){
 function syncSoon(){
   if(!GOOGLE_CLIENT_ID||!S.acct)return;
   clearTimeout(SYNC.timer);
-  SYNC.timer=setTimeout(()=>{if(tokOk())syncNow();else syncAuto()},4000);
+  SYNC.timer=setTimeout(()=>{if(tokOk())syncNow();else SYNC.need=true},4000);
 }
 // keep in step by itself: renew the sign-in quietly when Google allows it, and only ask when it won't
+// Google is never asked for anything on its own: a renewal outside a tap flashes a window on the phone,
+// so when the hour is up Bama waits for your next tap and renews inside it, where nothing is shown.
 async function syncAuto(){
   if(!GOOGLE_CLIENT_ID||!S.acct||SYNC.busy)return;
-  try{
-    if(!tokOk())await gToken("");           // no window appears while the Google session is alive
-    SYNC.need=false;await syncNow();
-  }catch(e){SYNC.need=true;syncBadge()}
+  if(!tokOk()){SYNC.need=true;return}
+  try{SYNC.need=false;await syncNow()}catch(e){}
 }
+async function syncOnTap(){
+  if(!GOOGLE_CLIENT_ID||!S.acct||SYNC.busy||!SYNC.need)return;
+  SYNC.need=false;
+  try{await gToken("");await syncNow()}catch(e){SYNC.need=true}
+}
+document.addEventListener("pointerdown",()=>{if(SYNC.need)setTimeout(syncOnTap,0)},{capture:true,passive:true});
 // every minute while the app is open, and whenever you come back to it
 setInterval(()=>{if(S.acct&&document.visibilityState==="visible")syncAuto()},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(syncAuto,300)});
@@ -4032,7 +4061,7 @@ function mapView(c,o={}){
   const ch=m.chapters[m.ch]||{},ls=ch.lessons||[],nowI=m.ls;
   const lessonRow=(x,i)=>{const cls=i<nowI?"done":i===nowI&&!m.testDue?"now":"",kept=(c.saved||[]).includes(m.ch+"."+i);
     if(i<nowI)return `<button class="lsn done again" data-again="${i}" aria-label="Do lesson ${i+1} again: ${esc(x.t||"")}"><span class="n">${tick(18)}</span><div><b>${esc(x.t||"")}</b>${i===nowI?`<small>${esc(x.can||"")}</small>`:""}</div><span class="r"><span class="cap ag">DO IT AGAIN ↻</span></span></button>`;
-    return `<div class="lsn ${cls}"><span class="n">${i<nowI?tick(18):i+1}</span><div><b>${esc(x.t||"")}</b><small>${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r">${i===nowI?"TODAY<br>":""}${m.bbv?"":`<span class="tl">${esc(x.words||"")}</span>`}</span></div>`};
+    return `<div class="lsn ${cls}"><span class="n">${i<nowI?tick(18):i+1}</span><div><b>${esc(x.t||"")}</b><small class="lsn-d">${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r">${i===nowI?"TODAY<br>":""}${m.bbv?"":`<span class="tl">${esc(x.words||"")}</span>`}</span></div>`};
   const lvT=lv=>`<div class="chap set lvt"><div class="cap">${lv} LEVEL TEST</div><div class="t">${(m.levels||[]).includes(lv)?"Passed":"Everything in "+lv}</div><small>after the last ${lv} chapter</small></div>`;
   const rough=m.chapters.slice(m.ch+1).map((x,k)=>{const nx=m.chapters[m.ch+k+2];
     return `<div class="chap ${x.rough?"":"set"}"><div class="cap">CHAPTER ${m.ch+k+2}</div><div class="t">${esc(x.title)}</div><small>${esc(x.cefr||"")} · ${m.bbv?x.lessons.length+" lessons":x.rough?"rough plan":"planned"}</small></div>${m.bbv&&(!nx||nx.cefr!==x.cefr)?lvT(x.cefr):""}`}).join("");
@@ -4049,7 +4078,8 @@ function mapView(c,o={}){
       <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">COURSE MAP</div>
         <h1 class="cap" style="margin:2px 0 0;font-size:clamp(30px,3.6vw,46px);line-height:1">CHAPTER ${m.ch+1} · ${esc((ch.title||"").toUpperCase())}</h1>${ch.goal?`<div style="font-size:16px;margin-top:4px">${esc(ch.goal)}</div>`:""}</div>
         <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> · ${m.done||0} done in all</div></div>
-      ${ls.length?`<div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
+      ${ls.length?`<input type="checkbox" id="lsn-det" class="lsn-cb"><label class="lsn-sw" for="lsn-det"><span class="box"></span><span>Show what each lesson covers</span></label>
+      <div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
         <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>${m.levelDue?m.levelDue+" level test":"Chapter test"}</b><small>Pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
         :`<div class="pn pad">Bama is planning this chapter… <span class="small">(it takes a few seconds)</span></div>`}
       <div class="sec-h" data-mtab="route" style="margin:8px 0 0"><h2>${m.bbv?"The route ahead":"After that · the rough route"}</h2><span class="small">${m.bbv?"Bama's expert route · tuned after each chapter test":"Bama fills these in as you go"}</span></div>
