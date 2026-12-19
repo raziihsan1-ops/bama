@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 15:41";
+const BAMA_VERSION="19 Dec 2026 · 16:10";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -3638,8 +3638,10 @@ async function ytFind(q){
 // ask Gemini for real channels and shows, for this language and this level
 async function vidFetch(c){
   const L=c.lang,E=c.explain,lv=levelOf(c),p=profileOf(c);
-  const seen=Object.keys(vidSeen()).filter(k=>k.startsWith(c.lang+"|")).map(k=>k.split("|")[1]);
-  const liked=seen.filter(n=>vidSeen()[vidTag(c,n)].r===1),hated=seen.filter(n=>vidSeen()[vidTag(c,n)].r===-1);
+  // a video title can itself contain "|", so take everything after the first one, and read the marks straight off the entry
+  const pre=c.lang+"|",ent=Object.entries(vidSeen()).filter(([k])=>k.startsWith(pre)),ttl=([k])=>k.slice(pre.length);
+  const seen=ent.map(ttl);
+  const liked=ent.filter(([,m])=>m&&m.r===1).map(ttl),hated=ent.filter(([,m])=>m&&m.r===-1).map(ttl);
   const j=await gen(`You pick things to watch on YouTube for someone learning ${L}. Their level is CEFR ${lv}.
 ${EXPL_RULE(E,L)}
 WHAT TO PICK: ${VID_LEVEL[lv]||VID_LEVEL.B1}
