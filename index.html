@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:22";
+const BAMA_VERSION="19 Dec 2026 · 16:29";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -3687,7 +3687,7 @@ function vidCards(c,picks,page){
   return `<div class="vids">${picks.map((v,i)=>{
     const tag=vidTag(c,v.name),m=vidSeen()[tag]||{};
     return `<div class="vid${m.w?" done":""}">
-      <a class="vid-go" href="${v.id?`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}`}" target="_blank" rel="noopener" data-w="${esc(tag)}">
+      <a class="vid-go" href="${v.id?`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}&sp=EgIQAQ%3D%3D`}" target="_blank" rel="noopener" data-w="${esc(tag)}">
         <div class="th dots${v.thumb?" shot":""}" style="background-color:${VID_COLORS[i%VID_COLORS.length]}${v.thumb?`;background-image:url('${esc(v.thumb)}')`:""}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
           ${v.thumb?"":`<span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span>`}<span class="pl">${ICN.play(18)}</span>
           ${m.w?`<span class="vdone">SEEN</span>`:""}</div>
