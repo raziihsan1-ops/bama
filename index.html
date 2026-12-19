@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:57";
+const BAMA_VERSION="19 Dec 2026 · 21:09";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1251,7 +1251,7 @@ if(S.settings&&S.settings.modelsV===2)save0();
 // only learning progress counts as a change (settings like your key, voice or look stay on this device)
 // what counts as real progress: not the open language, and not the lessons written ahead in the background (those are only a cache)
 const bare=c=>{const {pre,saved,reuse,touched,...r}=c||{};return r};   // the lessons written ahead are only a cache, and touched is the stamp itself
-const progFP=()=>{const {acct,updated,current,...r}=S;
+const progFP=()=>{const {acct,owner,updated,current,...r}=S;
   if(r.courses){const cs={};for(const [k,c] of Object.entries(r.courses))cs[k]=bare(c);r.courses=cs}
   return JSON.stringify(r)};
 let _fp=null,_cfp={};
@@ -1959,7 +1959,7 @@ const devName=()=>{const u=navigator.userAgent;return /Android/.test(u)?"Android
 const lessonsDone=d=>Object.values((d&&d.courses)||{}).reduce((a,c)=>a+(c.sessions||0),0);
 async function snapshot(){
   const langs=new Set(Object.entries(S.courses||{}).map(([n,c])=>(c&&c.lang)||n)),lessons={};for(const k of await idbKeys("lesson|")){if(!langs.has(k.split("|")[1]))continue;const v=await idbGet0(k);if(v)lessons[k]=v} // lessons of deleted languages are not sent
-  const {acct,...rest}=S;
+  const {acct,owner,...rest}=S;   // who is signed in on this device stays on this device
   return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest},lessons};   // the key travels too, so a new device is ready at once
 }
 const GONE_DAYS=180;
@@ -2073,9 +2073,24 @@ async function syncAuto(){
 setInterval(()=>{if(S.acct&&document.visibilityState==="visible")syncAuto()},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(syncAuto,300)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&S.acct&&tokOk()&&(S.updated||0)>(S.acct.lastSync||0)){clearTimeout(SYNC.timer);syncNow()}});
+// a different person signing in on this device starts clean: their account, their data, nothing inherited
+async function freshForNewOwner(){
+  try{const ks=await idbKeys("");for(const k of ks)await idbDel(k)}catch(e){}
+  S.courses={};S.current=null;S.me=null;
+  S.cp={items:[],lastNew:""};S.cpTr={};S.bbNotes={};S.gone={};
+  if(S.settings){S.settings.apiKey="";S.settings.ytKey=""}
+  S.updated=0;S.setAt=0;
+}
 async function signIn(){
   await gToken("select_account");
   const u=await (await gfetch(`${GAPI}/oauth2/v3/userinfo`)).json();
+  const was=String(S.owner||(S.acct&&S.acct.email)||"").toLowerCase();
+  const now=String(u.email||"").toLowerCase();
+  if(was&&now&&was!==now){                       // somebody else's turn on this device
+    if(typeof logEv==="function")logEv("different account signed in - cleared local data");
+    await freshForNewOwner();
+  }
+  S.owner=u.email||"";
   S.acct={email:u.email||"",name:u.given_name||u.name||"",pic:u.picture||"",lastSync:0};save0();
   const r=await syncNow({tap:true,after:"stay"});
   if(!S.me&&typeof profileSetup==="function")profileSetup({after:home});   // new here: pick a name and a face
