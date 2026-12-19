@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy — Bama</title>
+<link rel="icon" href="favicon.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap');
+  :root{--ink:#111;--cream:#fff8e6;--red:#d62828;--yellow:#ffd400}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--cream);color:var(--ink);font-family:"Comic Neue","Comic Sans MS",sans-serif;font-size:18px;line-height:1.65}
+  header{background:var(--red);border-bottom:5px solid var(--ink);padding:18px 20px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  .logo{font-family:Bangers,Impact,sans-serif;font-size:38px;letter-spacing:.04em;color:var(--yellow);text-shadow:3px 3px 0 var(--ink)}
+  h1{font-family:Bangers,Impact,sans-serif;font-size:clamp(34px,6vw,52px);letter-spacing:.03em;margin:30px 0 4px}
+  h2{font-family:Bangers,Impact,sans-serif;font-size:clamp(23px,4vw,30px);letter-spacing:.04em;margin:30px 0 8px}
+  p,li{margin-bottom:12px}
+  ul{padding-left:24px}
+  .date{font-weight:700;color:#6b5200}
+  .box{border:4px solid var(--ink);background:#fff;padding:16px 18px;margin:22px 0;box-shadow:6px 6px 0 var(--ink)}
+  .box.y{background:var(--yellow)}
+  a{color:#9c1414}
+  footer{border-top:5px solid var(--ink);margin-top:46px;padding:22px 0 60px;font-size:16px}
+  code{background:#fff;border:2px solid var(--ink);padding:1px 6px;font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="logo">BAMA!</span></div></header>
+
+<main class="wrap">
+<h1>Privacy</h1>
+<p class="date">Last updated: 19 December 2026</p>
+
+<div class="box y">
+<p><b>The short version.</b> Bama has no servers. Nothing you do is sent to us, because there is no "us" to send it to. Your work is saved on your own device and in your own Google Drive. Your voice is never uploaded or stored.</p>
+</div>
+
+<h2>Who runs Bama</h2>
+<p>Bama is a personal project, not a company. It is a web page that runs entirely in your browser. There is no backend, no database, no analytics, no advertising and no tracking of any kind.</p>
+
+<h2>What Bama stores, and where</h2>
+<ul>
+  <li><b>On your device.</b> Your lessons, phrases, streak, course map, settings and profile are saved in your browser's own storage. Clearing your browser data removes them.</li>
+  <li><b>In your Google Drive.</b> If you sign in with Google, Bama keeps one file in your Drive's hidden application-data folder so your progress follows you between devices. That folder is private to Bama — it does not appear in your Drive, and Bama cannot see any of your other files.</li>
+</ul>
+
+<h2>Your Google account</h2>
+<p>Signing in with Google gives Bama three things: your email address, your name and your profile picture. These are used to show who is signed in and to reach the Drive folder above. They are not sent anywhere else.</p>
+<p>Bama requests only these permissions:</p>
+<ul>
+  <li><code>drive.appdata</code> — its own hidden folder in your Drive, and nothing else</li>
+  <li><code>openid</code>, <code>email</code>, <code>profile</code> — standard sign-in</li>
+</ul>
+<p>You can withdraw this at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</p>
+
+<h2>Your voice</h2>
+<p>Lessons involve speaking. While you are in a conversation, your microphone audio is sent directly from your device to Google's Gemini service so the tutor can hear and answer you. It is not recorded, not uploaded anywhere else and not kept after the conversation ends. Practice recordings you choose to keep stay on your device only.</p>
+
+<h2>Your API keys</h2>
+<p>Bama runs on your own Google Gemini key, which you create and paste in yourself. The key is stored on your device and in the same hidden Drive folder, so your other devices can use it. It is never sent to anyone but Google.</p>
+<p>An optional second key for YouTube works the same way. You can remove either at any time in Settings, and revoke them in your Google account.</p>
+
+<h2>Other services Bama talks to</h2>
+<ul>
+  <li><b>Google Gemini</b> — writes your lessons and powers the spoken tutor</li>
+  <li><b>Google Drive</b> — holds the single progress file described above</li>
+  <li><b>YouTube</b> — finds the videos suggested for listening practice</li>
+  <li><b>GitHub Pages</b> — serves this website</li>
+</ul>
+<p>Each of these is governed by its own provider's privacy policy.</p>
+
+<h2>Children</h2>
+<p>Bama is not directed at children under 13 and does not knowingly collect anything from them.</p>
+
+<h2>Deleting everything</h2>
+<p>Settings → Testing tools → <b>Wipe this device</b> removes everything Bama has saved, and offers to delete the Drive file too. Nothing is kept afterwards.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the date at the top changes with it.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy: <a href="mailto:raziihsan1@gmail.com">raziihsan1@gmail.com</a></p>
+</main>
+
+<footer class="wrap"><p><a href="./">← Back to Bama</a></p></footer>
+</body>
+</html>
