@@ -818,6 +818,8 @@ body{overflow-wrap:break-word}
 .vb.up.on{background:#00c389;color:#fff}
 .vb.dn.on{background:#d62828;color:#fff}
 
+.vch{font:400 15px Bangers,Impact,sans-serif;letter-spacing:.05em;color:#555;margin-top:1px}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -841,7 +843,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 07:49";
+const BAMA_VERSION="19 Dec 2026 · 07:56";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1179,14 +1181,17 @@ if(S.settings&&S.settings.modelsV===2)save0();
 // only learning progress counts as a change (settings like your key, voice or look stay on this device)
 // what counts as real progress: not the open language, and not the lessons written ahead in the background (those are only a cache)
 const bare=c=>{const {pre,saved,reuse,touched,...r}=c||{};return r};   // the lessons written ahead are only a cache, and touched is the stamp itself
-const progFP=()=>{const {settings,acct,updated,current,...r}=S;
+const progFP=()=>{const {acct,updated,current,...r}=S;
   if(r.courses){const cs={};for(const [k,c] of Object.entries(r.courses))cs[k]=bare(c);r.courses=cs}
   return JSON.stringify(r)};
 let _fp=null,_cfp={};
 // every language carries the time it last changed, so two devices can be merged into one shared store
+let _sfp=null,_mfp=null;
 const save=()=>{const f=progFP(),now=Date.now();
   for(const [k,c] of Object.entries(S.courses||{})){const g=JSON.stringify(bare(c));if(_cfp[k]!==undefined&&g!==_cfp[k])c.touched=now;_cfp[k]=g}
   for(const k of Object.keys(_cfp))if(!(S.courses||{})[k])delete _cfp[k];
+  const sf=JSON.stringify(S.settings||{});if(_sfp!==null&&sf!==_sfp)S.setAt=now;_sfp=sf;        // your key and settings travel too
+  const mf=JSON.stringify({...(S.me||{}),at:0});if(_mfp!==null&&mf!==_mfp&&S.me)S.me.at=now;_mfp=mf;
   if(_fp!==null&&f!==_fp){S.updated=now;if(typeof syncSoon==="function")syncSoon()}_fp=f;save0()};
 
 /* ---------- helpers ---------- */
@@ -1853,8 +1858,8 @@ const devName=()=>{const u=navigator.userAgent;return /Android/.test(u)?"Android
 const lessonsDone=d=>Object.values((d&&d.courses)||{}).reduce((a,c)=>a+(c.sessions||0),0);
 async function snapshot(){
   const langs=new Set(Object.entries(S.courses||{}).map(([n,c])=>(c&&c.lang)||n)),lessons={};for(const k of await idbKeys("lesson|")){if(!langs.has(k.split("|")[1]))continue;const v=await idbGet0(k);if(v)lessons[k]=v} // lessons of deleted languages are not sent
-  const {acct,settings,...rest}=S;
-  return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest,settings:{...settings,apiKey:""}},lessons};
+  const {acct,...rest}=S;
+  return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest},lessons};   // the key travels too, so a new device is ready at once
 }
 const GONE_DAYS=180;
 function mergeGone(a,b){const g={...(a||{})},cut=Date.now()-GONE_DAYS*864e5;for(const [k,t] of Object.entries(b||{}))if(!g[k]||t>g[k])g[k]=t;for(const k of Object.keys(g))if(g[k]<cut)delete g[k];return g}
@@ -1864,7 +1869,7 @@ const cTime=c=>Math.max(Number((c&&c.touched)||0),Number((c&&c.made)||0));
 const stable=v=>JSON.stringify(v,(k,x)=>(x&&x.constructor===Object)?Object.fromEntries(Object.keys(x).sort().map(j=>[j,x[j]])):x);
 // one fingerprint of real progress, so this device and Drive can be compared
 const dataFP=d=>{d=d||S;const cs={};for(const [k,c] of Object.entries(d.courses||{}))cs[k]=bare(c);
-  return stable({c:cs,p:(((d.cp||{}).items)||[]).map(i=>(i&&i.i!==undefined)?i.i:i).sort((a,b)=>a-b),g:d.gone||{},n:d.bbNotes||{},me:d.me||null})};
+  return stable({c:cs,p:(((d.cp||{}).items)||[]).map(i=>(i&&i.i!==undefined)?i.i:i).sort((a,b)=>a-b),g:d.gone||{},n:d.bbNotes||{},me:d.me||null,s:d.settings||null})};
 // ONE shared store: Drive and this device are merged, never replaced. For each language the copy
 // that was used last wins, catchphrases and written lessons are added together, deletes stay deleted.
 const uniId=(x,y)=>{const m=new Map();for(const i of [...(x||[]),...(y||[])])if(i&&!m.has(i.id))m.set(i.id,i);return [...m.values()]};
@@ -1900,7 +1905,13 @@ async function mergeSnap(x){
   S.cp={...(d.cp||{}),...(S.cp||{}),items:[...seen.values()],lastNew:ln};
   S.cpTr={...(d.cpTr||{}),...(S.cpTr||{})};
   S.bbNotes={...(d.bbNotes||{}),...(S.bbNotes||{})};
-  if(!S.me&&d.me)S.me=d.me;
+  // your profile and your settings (the key included): whichever side changed last wins
+  if(d.me&&(!S.me||Number(d.me.at||0)>Number(S.me.at||0)))S.me=d.me;
+  if(d.settings){
+    const mine=Number(S.setAt||0),theirs=Number(d.setAt||0);
+    if(theirs>mine){S.settings={...S.settings,...d.settings};S.setAt=theirs}
+    else if(!S.settings.apiKey&&d.settings.apiKey)S.settings.apiKey=d.settings.apiKey;
+  }
   if(S.current&&!S.courses[S.current])S.current=Object.keys(S.courses)[0]||null;
   const langs=new Set(Object.values(S.courses).map(c=>c&&c.lang).filter(Boolean)),have=new Set(await idbKeys("lesson|"));
   for(const [k,v] of Object.entries(x.lessons||{})){if(!langs.has(k.split("|")[1])||have.has(k))continue;await idbPut(k,v)}
@@ -1940,9 +1951,19 @@ async function syncNow(o={}){
 function syncSoon(){
   if(!GOOGLE_CLIENT_ID||!S.acct)return;
   clearTimeout(SYNC.timer);
-  if(!tokOk()){SYNC.need=true;syncBadge();return}
-  SYNC.timer=setTimeout(()=>syncNow(),15000);
+  SYNC.timer=setTimeout(()=>{if(tokOk())syncNow();else syncAuto()},4000);
 }
+// keep in step by itself: renew the sign-in quietly when Google allows it, and only ask when it won't
+async function syncAuto(){
+  if(!GOOGLE_CLIENT_ID||!S.acct||SYNC.busy)return;
+  try{
+    if(!tokOk())await gToken("");           // no window appears while the Google session is alive
+    SYNC.need=false;await syncNow();
+  }catch(e){SYNC.need=true;syncBadge()}
+}
+// every minute while the app is open, and whenever you come back to it
+setInterval(()=>{if(S.acct&&document.visibilityState==="visible")syncAuto()},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(syncAuto,300)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&S.acct&&tokOk()&&(S.updated||0)>(S.acct.lastSync||0)){clearTimeout(SYNC.timer);syncNow()}});
 async function signIn(){
   await gToken("select_account");
@@ -2161,14 +2182,14 @@ function settings(first,setSec){
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
-  ${first?`<p style="font-size:19px">Your tutor runs on Google's Gemini. Get a free key, paste it below, done.</p>`:""}</section>
+  ${first?`<p style="font-size:19px">Two steps. Sign in with Google so Bama can keep everything in step across your devices, then plug in your free Gemini key.</p>`:""}</section>
   ${first?"":`<nav class="set-list ph-only" aria-label="Settings sections">${secs.filter(x=>x[0]!=="about"||c).map(x=>`<button class="set-li" data-setgo="${x[0]}"><b class="cap">${x[1]}</b><span>${x[2]}</span><i aria-hidden="true">›</i></button>`).join("")}</nav>`}
-  ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
-  ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"Already using Bama?":"Google account"}</h2><div id="acct"></div></section>`:""}
+  ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"1 · Sign in with Google":"Google account"}</h2><div id="acct"></div></section>`:""}
+  ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">2 · Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
     <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
-    <p class="small mute" style="margin-top:6px">Saved only in this browser on this device.</p>
+    <p class="small mute" style="margin-top:6px">${S.acct?"Kept in your own hidden Google Drive folder, so your other devices pick it up by themselves.":"Saved in this browser. Sign in with Google and it follows you to your other devices."}</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
     <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
     <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||TEXT_MODEL)}</option></select>
@@ -3322,11 +3343,12 @@ ${p.likes&&p.likes.length?`They are into: ${p.likes.join(", ")}. Lean that way w
 ${liked.length?`They liked: ${liked.join(", ")}. More in that spirit.`:""}
 ${hated.length?`They did not like: ${hated.join(", ")}. Avoid these and anything close to them.`:""}
 ${seen.length?`Already suggested, so give different ones: ${seen.slice(-20).join(", ")}.`:""}
-Return only JSON: {"picks":[exactly 6 items {"name":"the real channel, show or programme name as people search for it","kind":"ONE short word in ${E} for the sort of thing it is","what":"one short ${E} line: what it is","why":"one short ${E} line: why it suits them now","q":"the YouTube search that finds it"}]}
+Return only JSON: {"picks":[exactly 6 items {"name":"the title of ONE real video, as it is written on YouTube","channel":"the channel that posted it","kind":"ONE short word in ${E} for the sort of thing it is","what":"one short ${E} line: what happens in it","why":"one short ${E} line: why it suits them now","q":"a YouTube search that lands on that exact video: the title in quotes, then the channel name"}]}
 Rules:
-- Every pick must be a real channel, show or programme that ${L} speakers watch today. Never invent one. If you are not sure it exists, pick something you are sure about.
+- Each pick is ONE video, not a channel. Give the video's own title, and the channel that posted it.
+- It must be a real video that exists on YouTube today, from a well known ${L} channel. Never invent a title. If you are not sure a video exists, give a well known one from that channel that you are sure about.
 - It must be in ${L}, made by and for ${L} speakers. Not dubbed, not a learning channel${lv==="A1"||lv==="A2"?" unless the level above asks for one":""}.
-- Six different sorts of thing. Do not give six of the same.
+- Six different videos from six different channels. Do not give six of the same sort.
 - Nothing with adult content, and nothing frightening for a beginner.`);
   const picks=(j.picks||[]).filter(x=>x&&x.name&&x.q).slice(0,6);
   if(!picks.length)throw new Error("no picks");
@@ -3349,7 +3371,9 @@ function vidCards(c,picks,page){
         <div class="th dots" style="background-color:${VID_COLORS[i%VID_COLORS.length]}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
           <span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span><span class="pl">${ICN.play(18)}</span>
           ${m.w?`<span class="vdone">SEEN</span>`:""}</div>
-        <div class="vt">${esc(v.name)}</div><div class="vm">${esc(v.what||"")}${v.why?" · "+esc(v.why):""}</div></a>
+        <div class="vt">${esc(v.name)}</div>
+        <div class="vch">${v.channel?esc(v.channel):esc(String(v.kind||"").toLowerCase())}</div>
+        <div class="vm">${esc(v.what||"")}${v.why?" · "+esc(v.why):""}</div></a>
       ${page?`<div class="vrow">
         <button class="vb${m.w?" on":""}" data-tick="${esc(tag)}" aria-pressed="${!!m.w}">${m.w?"WATCHED ✓":"MARK WATCHED"}</button>
         <button class="vb up${m.r===1?" on":""}" data-rate="1" data-t="${esc(tag)}" aria-pressed="${m.r===1}">MORE LIKE THIS</button>
@@ -4049,6 +4073,7 @@ function installApp(){const e=window.__install;
   e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==="accepted")instWatch()}).finally(()=>{window.__install=null})}
 home();
 try{paintAvatar()}catch(e){}
+setTimeout(()=>{try{syncAuto()}catch(e){}},900);   // sync as soon as the app opens
 
 }
 </script>
