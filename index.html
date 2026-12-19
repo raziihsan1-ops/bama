@@ -802,7 +802,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 05:33";
+const BAMA_VERSION="19 Dec 2026 · 06:28";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1621,10 +1621,12 @@ function learnedWords(c){
   const out=[];[...today,...weak,...recent].forEach(t=>{if(t&&!out.includes(t)&&out.length<60)out.push(t)});
   return {today,weak:weak.slice(0,15),all:out};
 }
+// one hard rule, used in every prompt: nothing is ever explained in English unless that is the chosen language
+const EXPL_RULE=(E,L)=>`EXPLANATION LANGUAGE: ${E}. Every word you produce that is not ${L} itself must be written in ${E}: instructions, meanings, titles, tips, corrections, praise, reasons and questions. Never explain in English unless ${E} is English, even if the material you are given is in English. Translate it into ${E} instead.`;
 function tutorPrompt(c,topic,scenario,role,goals,checkIn){
   const t=topicOf(c),ph=PHASES[t.phase],L=c.lang,E=c.explain,W=learnedWords(c);
   const support=t.phase===0?`The learner is a beginner: give a lot of ${E} support, say each ${L} sentence slowly, and invite them to repeat key phrases.`:t.phase===1?`Use mostly simple ${L} with brief ${E} help when they are stuck.`:`Speak only ${L} except for corrections; use natural everyday speed and expressions.`;
-  return `You are a warm, patient, encouraging ${L} conversation tutor. The learner explains things in ${E}. Their level is CEFR ${ph.cefr}.
+  return `You are a warm, patient, encouraging ${L} conversation tutor. Their level is CEFR ${ph.cefr}.\n${EXPL_RULE(E,L)}
 Today's topic: ${topic}. ${scenario?"Role-play scenario: "+scenario+".":""} ${role?"You play: "+role+".":""} ${goals&&goals.length?"Get the learner to say these things: "+goals.join("; ")+".":""}
 ${W.all.length?`Phrases the learner has learned so far (mix them into the conversation and get the learner to use them, today's first): ${W.all.join(" | ")}`:""}
 Rules:
@@ -2340,7 +2342,7 @@ function bbBrief(c,ls,ch){
 - Sounds learners get wrong: ${n.sounds}
 - How to adapt the course: ${n.adapt}
 - How the teaching focus points work in ${L}: ${n.map}`:"";
-  if(ls.zero)return `TODAY IS LESSON 0, before lesson 1 of the course. ${n.zero||`Teach the sounds of ${L} an English speaker gets wrong.`}
+  if(ls.zero)return `TODAY IS LESSON 0, before lesson 1 of the course. ${n.zero||`Teach the sounds of ${L} a ${E} speaker gets wrong.`}
 The 8 "phrases" are 8 very short, very useful words or greetings (hello, yes, no, thank you…) chosen because together they show the key sounds${NONLATIN.test(L)?" and the first letters":""}. In each phrase's "note", point out the sound${NONLATIN.test(L)?" or letter":""} it shows. The tip explains the 2-3 most important sounds. The story is a very short, very simple greeting conversation (4-6 lines).
 ${notes}`;
   const row=bbRow(ls),mean=row[3];
@@ -2350,7 +2352,7 @@ ${notes}`;
   return `BAMA'S BACKBONE FOR TODAY (one expert route shared by every language):
 Situation: ${row[0]}. The learner will be able to: ${row[1]}. Teaching focus: ${row[2]}.
 Key meanings: ${mean.map((x,i)=>`${i+1}. ${x}`).join(" | ")}
-These are MEANINGS written in English, never sentences to translate word for word. "≈" means: use the expression ${L} speakers really use for this, even if it's built completely differently. Where ${L} has no such thing (e.g. a sound natives make), use its closest natural equivalent.
+These are MEANINGS, given to you in English only as source material: write them out for the learner in ${E}. They are never sentences to translate word for word. "≈" means: use the expression ${L} speakers really use for this, even if it's built completely differently. Where ${L} has no such thing (e.g. a sound natives make), use its closest natural equivalent.
 ${half}
 ${ch&&ch.weave&&ch.weave.length?`After the last test, these weak spots should come back in this chapter: ${ch.weave.join("; ")}. Recycle one or two in the story or examples.`:""}
 ${notes}`;
@@ -2363,9 +2365,9 @@ function lessonBrief(c,s){
   const ph=PHASES[t.phase],L=c.lang,E=c.explain;
   const known=c.bank.slice(-150).map(x=>x.front).join(" | ")||"(none yet: this is the very start)";
   const rom=NONLATIN.test(L)?`For every phrase, example and story line also include "r": a romanization.`:"";
-  return {t,L,E,rom,head:`You write lessons for a personal ${L} course. The learner's explanation language is ${E}. Level: CEFR ${ph.cefr} (phase "${ph.name}"). Unit topic: "${t.name}". ${t.chapter?`TODAY'S LESSON, from the learner's personal course map: chapter ${t.chapter} "${t.chTitle}" (${t.cefr}), lesson ${t.part} of ${t.parts}: "${t.name}". Goal: ${t.can}. ${t.grammar?"Grammar focus: "+t.grammar+".":""} ${bb?"":"Key words to include: "+t.words+"."} ${typeof planBrief==="function"?planBrief(c)+" Use their interests in examples and the story where it fits.":""}`:`This is day ${c.unitDay} of ${DAYS_PER_UNIT} in the unit (day 1 = core basics of the topic, 2 = expand vocabulary, 3 = questions and reactions, 4 = past/future or a variation, 5 = review and a realistic conversation).`}
+  return {t,L,E,rom,head:`You write lessons for a personal ${L} course.\n${EXPL_RULE(E,L)} Level: CEFR ${ph.cefr} (phase "${ph.name}"). Unit topic: "${t.name}". ${t.chapter?`TODAY'S LESSON, from the learner's personal course map: chapter ${t.chapter} "${t.chTitle}" (${t.cefr}), lesson ${t.part} of ${t.parts}: "${t.name}". Goal: ${t.can}. ${t.grammar?"Grammar focus: "+t.grammar+".":""} ${bb?"":"Key words to include: "+t.words+"."} ${typeof planBrief==="function"?planBrief(c)+" Use their interests in examples and the story where it fits.":""}`:`This is day ${c.unitDay} of ${DAYS_PER_UNIT} in the unit (day 1 = core basics of the topic, 2 = expand vocabulary, 3 = questions and reactions, 4 = past/future or a variation, 5 = review and a realistic conversation).`}
 ${bb}
-${bb?"":dayNo(c)===1?"This is the learner's first ever lesson: in the tip, explain the most important sounds of "+L+" an English speaker gets wrong.":""}
+${bb?"":dayNo(c)===1?"This is the learner's first ever lesson: in the tip, explain the most important sounds of "+L+" that a "+E+" speaker gets wrong.":""}
 Phrases the learner already knows (reuse them so about 95% of the story is familiar; do not repeat them as new phrases): ${known}
 The story stars TODAY'S NEW PHRASES: use every one of the 8 new phrases in the story at least once, some twice, built around phrases they already know.
 ${s.replay?`THE STORY: a short stand-alone conversation between 2 friendly people about today's topic.`:seriesBrief(c)}
@@ -2546,7 +2548,7 @@ function stepStory(c,s){
       d.innerHTML=`${av(n)}<div class="bb2"><span class="sr">${esc(n)}: </span><span class="tl">${markWords(t,nw)}</span>${l.r?`<span class="ro">${esc(l.r)}</span>`:""}
         <div class="en2" hidden>${esc(l.m||"")}</div>
         <button class="pp" data-pl="${i}" aria-label="Play from this message">${ICN.play(9)}</button>
-        <button class="tb" data-tr="${i}" aria-pressed="false" aria-label="Show the English">${ICN.translate(13)}</button></div>`;
+        <button class="tb" data-tr="${i}" aria-pressed="false" aria-label="Show the meaning">${ICN.translate(13)}</button></div>`;
       box.querySelector(".typing-m")?.remove();box.appendChild(d);wire(d);return d};
     const typing=i=>{box.querySelector(".typing-m")?.remove();const n=split(st.lines[i].t)[0];
       const d=document.createElement("div");d.className="msg typing-m"+(n===left?"":" r");d.innerHTML=`${av(n)}<span class="typing" aria-label="${esc(n)} is typing"><i></i><i></i><i></i></span>`;
@@ -2555,7 +2557,7 @@ function stepStory(c,s){
     const playIcon=()=>{$("#all").innerHTML=`${ICN.play(26,"#fff")}<span>${pos>0&&pos<st.lines.length?"GO ON":"PLAY"}</span>`;$("#all").setAttribute("aria-label",pos>0?"Carry on with the story":"Play the story")};
     const pause=()=>{playing=false;stopVoice();pos=Math.max(0,cur);box.querySelector(".typing-m")?.remove();status("online");playIcon()};
     // play from message i: the next person "types", then their message arrives as it is spoken
-    const playFrom=i=>{stopVoice();playing=true;$("#all").innerHTML=`${ICN.stop(22)}<span>PAUSE</span>`;$("#all").setAttribute("aria-label","Pause the story");const v=view;let tries=0;
+    const playFrom=(i,tap)=>{stopVoice();playing=true;$("#all").innerHTML=`${ICN.stop(22)}<span>PAUSE</span>`;$("#all").setAttribute("aria-label","Pause the story");const v=view;let tries=0;
       const go=i=>{if(!playing||v!==view)return;
         if(i>=st.lines.length){playing=false;pos=0;cur=-1;mark(-1);status("online");playIcon();theEnd();return}
         cur=i;const have=box.querySelector(`.msg[data-l="${i}"]`);if(!have)typing(i);else{mark(i);have.scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"})}
@@ -2564,8 +2566,12 @@ function stepStory(c,s){
           ()=>{if(!playing||v!==view)return;
             if(++tries<3){vstat(`Message ${i+1} is still loading · trying again…`);setTimeout(()=>go(i),1800);return}
             tries=0;playing=false;pos=i;box.querySelector(".typing-m")?.remove();status("online");playIcon();vstat(`Couldn't get message ${i+1} just now. Tap PLAY to try again: the story carries on from here.`,"bad")},
-          sec=>{if(v!==view)return;let d=box.querySelector(`.msg[data-l="${i}"]`);if(!d){d=bubble(i,sec);s.sv=Math.max(s.sv,i+1);save()}
-            mark(i);status(`${split(st.lines[i].t)[0]} is talking`);down()})};
+          sec=>{if(v!==view)return;let d=box.querySelector(`.msg[data-l="${i}"]`),fresh=false;
+            if(!d){d=bubble(i,sec);fresh=true;s.sv=Math.max(s.sv,i+1);save()}
+            mark(i);status(`${split(st.lines[i].t)[0]} is talking`);
+            if(fresh)down();else d.scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"})})};   // keep the line that is speaking on screen
+      const here=box.querySelector(`.msg[data-l="${i}"]`);
+      if(tap&&here)here.scrollIntoView({block:"center",behavior:reduce?"auto":"smooth"});   // tapped a line: put it in the middle, then play it
       go(i)};
     $("#all").onclick=()=>playing?pause():playFrom(pos);
     const sv=view;document.addEventListener("keydown",function k(e){if(view!==sv)return document.removeEventListener("keydown",k);
@@ -2580,7 +2586,8 @@ function stepStory(c,s){
       p.querySelector("[data-say]").onclick=()=>{if(!playing)speak(g.w,c.code)};
       setTimeout(()=>document.addEventListener("click",function f(e){if(!p.isConnected)return document.removeEventListener("click",f);if(!p.contains(e.target)&&e.target!==el){p.remove();document.removeEventListener("click",f)}}),0)};
     const wire=d=>{
-      d.querySelector("[data-pl]").onclick=e=>{e.stopPropagation();playFrom(Number(d.dataset.l))};
+      d.querySelector("[data-pl]").onclick=e=>{e.stopPropagation();playFrom(Number(d.dataset.l),true)};
+      d.querySelector(".bb2").onclick=e=>{if(e.target.closest("button,.w"))return;playFrom(Number(d.dataset.l),true)};   // tap the message itself to hear it from there
       d.querySelector("[data-tr]").onclick=e=>{e.stopPropagation();const b=e.currentTarget,en=d.querySelector(".en2"),on=en.hidden;en.hidden=!on;b.setAttribute("aria-pressed",on);b.classList.toggle("on",on);if(on&&d===box.lastElementChild)down()};
       d.querySelectorAll(".w").forEach(el=>{el.onclick=e=>{e.stopPropagation();pop(el,nw[el.dataset.w])};el.onkeydown=e=>{if(e.key==="Enter")pop(el,nw[el.dataset.w])}})};
     // the end: an English note, then the quiz happens in the chat
@@ -2682,11 +2689,15 @@ function speakView(c,o){
   const status=(t,bad)=>{const el=$("#st");if(el)el.innerHTML=bad?`<span class="err">${esc(t)}</span>`:esc(t);if(bad)idle()};
   const idle=()=>{const np=$("#nope");if(np)np.disabled=true;const m=$("#mic");if(!m)return;m.classList.remove("on");m.innerHTML=`${ICN.mic(28)}<span>TALK!</span>`;m.setAttribute("aria-label","Start talking")};
   const keep=lv=>{if(lv&&!lv.counted){lv.counted=true;o.addMinutes(lv.minutes());all.push(...lv.lines)}};
+  // picking TALK! up again carries on the same conversation: the tutor is given what was already said
+  const soFar=()=>{const ls=all.slice(-24).filter(l=>l&&l.text&&l.text.trim());if(!ls.length)return "";
+    return `\n\nTHE CONVERSATION SO FAR (you and the learner were already talking, then it was paused):\n${ls.map(l=>(l.role==="you"?"Learner":"You")+": "+l.text.trim()).join("\n")}\nCarry straight on from this. Do not greet them again and do not start over.`};
   async function toggle(){
     if(live&&!live.stopped){live.stop();keep(live);live=null;idle();status("Paused. Press TALK! to carry on.");return}
+    const back=all.length>0;
     live=new Live(lines=>chat(all.concat(lines)),status,null);
     const m=$("#mic");m.classList.add("on");const np=$("#nope");if(np)np.disabled=false;m.innerHTML=`${ICN.stop(24)}<span>STOP</span>`;m.setAttribute("aria-label","Stop talking");
-    try{await live.start(o.system,"Start the session now.")}catch(e){status("Couldn't start: "+e.message+". See Microphone help in Settings.",true)}
+    try{await live.start(o.system+soFar(),back?"Carry on the conversation from where it stopped, in one short turn.":"Start the session now.")}catch(e){status("Couldn't start: "+e.message+". See Microphone help in Settings.",true)}
   }
   async function finish(){
     if(o.onFinish){if(live&&!live.stopped)live.stop();keep(live);live=null;idle();return o.onFinish(all.map(l=>(l.role==="you"?"Learner: ":"Tutor: ")+l.text).join("\n"))}
@@ -2698,7 +2709,7 @@ function speakView(c,o){
     try{
       const j=await gen(`Here is a ${c.lang} practice conversation between a learner and a tutor (learner speech came from automatic transcription, so ignore obvious transcription noise and accent spelling). Explanation language: ${c.explain}.
 ${transcript}
-Return only JSON: {"corrections":[up to 8 items {"said":"what the learner said","better":"natural ${c.lang} version","why":"one short ${c.explain} reason"}],"good":"one ${c.explain} sentence on what went well","next":"one ${c.explain} sentence on what to work on next"}`);
+${EXPL_RULE(c.explain,c.lang)}\nReturn only JSON: {"corrections":[up to 8 items {"said":"what the learner said","better":"natural ${c.lang} version","why":"one short ${c.explain} reason"}],"good":"one ${c.explain} sentence on what went well","next":"one ${c.explain} sentence on what to work on next"}`);
       const cs=j.corrections||[];fixed=cs;
       cs.forEach(x=>addCard(c,x.better,`${x.why} (you said: ${x.said})`,{src:"correction",due:today()}));o.fixes(cs);save();
       $("#fixes").innerHTML=`<h3>Side notes · ${cs.length} fix${cs.length===1?"":"es"}</h3>${cs.map(x=>`<div class="fix"><s class="tl">${esc(x.said)}</s><div class="t tl">${esc(x.better)}</div><div class="small">${esc(x.why)}</div></div>`).join("")||'<div class="small">No real mistakes. Great work!</div>'}<div class="small" style="margin-top:10px"><b>Went well:</b> ${esc(j.good||"")}<br><b>Next:</b> ${esc(j.next||"")}</div><div class="small" style="margin-top:6px">Saved to your phrase bank.</div>`;
@@ -3224,7 +3235,7 @@ function levelTest(c){
 }
 async function makeTest(c){
   const L=c.lang,E=c.explain,rom=NONLATIN.test(L);
-  const j=await gen(`Write a placement test for ${L}. The learner explains things in ${E}. Return only JSON {"questions":[exactly 12 items]}: 3 items for each level, in this order: A1, A1, A1, A2, A2, A2, B1, B1, B1, B2, B2, B2.
+  const j=await gen(`Write a placement test for ${L}.\n${EXPL_RULE(E,L)} Return only JSON {"questions":[exactly 12 items]}: 3 items for each level, in this order: A1, A1, A1, A2, A2, A2, B1, B1, B1, B2, B2, B2.
 Each item: {"lv":"A1","type":"listen" or "meaning" or "gap","say":"for listen and meaning: one natural ${L} sentence a native really says (short for A1, longer and richer for B2)",${rom?`"r":"romanization of say or q",`:""}"q":"for gap only: a natural ${L} sentence with ___ where one word or short phrase is missing","o":[4 options: for listen and meaning, 4 short ${E} meanings; for gap, 4 ${L} words or phrases],"a":index 0-3 of the right option}.
 Inside each level use each type once. Wrong options must be plausible (same topic, close meaning). Vary the position of the right answer. Everyday topics, real spoken language.`);
   const qs=(j.questions||[]).filter(q=>q&&Array.isArray(q.o)&&q.o.length>=2&&(q.say||q.q)).map(shuffleQ);
@@ -3388,7 +3399,7 @@ async function planNextChapter(c){
   try{
     const done=m.chapters.slice(0,m.ch).map((x,i)=>`${i+1}. ${x.title} (${x.cefr})`).join("\n");
     const weak=c.bank.filter(x=>x.lapses>0||x.src==="correction").slice(-25).map(x=>x.front).join(" | ");
-    const j=await gen(`You are the head teacher of a personal ${c.lang} course for one learner. Explanation language: ${c.explain}.
+    const j=await gen(`You are the head teacher of a personal ${c.lang} course for one learner.\n${EXPL_RULE(c.explain,c.lang)}
 ${planBrief(c)}
 Chapters done so far:\n${done||"(none)"}
 The planned rough title for the next chapter: "${ch.title}" (${ch.cefr}). You may adjust it.
@@ -3494,7 +3505,7 @@ function ctTalk(c,res){
     side:`<div class="sd"><h3>Part 1 · questions</h3><p class="small" style="margin:6px 0 0">Done. Your score comes at the end.</p></div>
       <div class="sd"><h3>Try to use</h3><div class="small tl" style="margin-top:6px;line-height:1.6">${ph.slice(-10).map(esc).join(" · ")}</div></div>
       <div class="sd" style="background:#ffd400"><p class="small" style="margin:0">The tutor won't correct you during the chat. You'll get notes at the end.</p></div>`,
-    system:`You are a warm ${L} tutor giving a friendly 3-minute speaking test at the end of ${T.level?`level ${T.lv} (it covers: ${T.chapters.join("; ")}). Move through 2-3 different situations from the level`:`a chapter called "${ch.title}" (${ch.cefr})`}. The learner explains things in ${E}.
+    system:`${EXPL_RULE(E,L)}\nYou are a warm ${L} tutor giving a friendly 3-minute speaking test at the end of ${T.level?`level ${T.lv} (it covers: ${T.chapters.join("; ")}). Move through 2-3 different situations from the level`:`a chapter called "${ch.title}" (${ch.cefr})`}. The learner explains things in ${E}.
 What it taught: ${(ch.lessons||[]).map(x=>x.can).join("; ")}.
 Phrases they learned: ${ph.join(" | ")}
 Rules:
@@ -3538,7 +3549,7 @@ Return only JSON:
 "practice":[up to 6 ${L} phrases from this chapter they should practise again],
 "feedback":"2 ${E} sentences to the learner, warm and specific",
 "level":"their CEFR level now (A1, A2, B1 or B2)",
-"weave":[up to 4 short English notes: weak spots to recycle inside the next chapter's lessons],
+"weave":[up to 4 short ${E} notes: weak spots to recycle inside the next chapter's lessons],
 "skip":[lesson numbers of the next chapter they clearly don't need: usually none, at most 2, never the last lesson],
 "note":"2 ${E} sentences: how the next chapter is tuned for them and why (name the weak spot or strength)"}`:`The plan after this chapter: next chapter ${nextCh?`"${nextCh.title}" (${nextCh.cefr})${nextCh.rough?" (only a rough title so far)":` with lessons: ${(nextCh.lessons||[]).map(x=>x.t).join("; ")}`}`:"(none planned)"}; after that: ${rest||"(nothing yet)"}.
 ${PLAN_RULES(c)}
@@ -3616,7 +3627,7 @@ function ctResult(c,r){
 async function lvJudge(c,res,transcript,T,right,quiz){
   const m=c.map,L=c.lang,E=c.explain;
   try{
-    const j=await gen(`You are the head teacher of a personal ${L} course. Explanation language: ${E}.
+    const j=await gen(`You are the head teacher of a personal ${L} course.\n${EXPL_RULE(E,L)}
 The learner just took the END-OF-LEVEL test for CEFR ${T.lv}. It covers: ${T.chapters.join("; ")}.
 PART 1, questions (${right}/${res.length} right):
 ${res.map(r=>`- ${r.type}: "${r.text}" → ${r.ok?"right":r.dk?"didn't know":`wrong (picked "${r.picked}", right: "${r.right}")`}`).join("\n")}
