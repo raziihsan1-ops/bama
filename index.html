@@ -882,7 +882,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 11:16";
+const BAMA_VERSION="19 Dec 2026 · 11:27";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1866,6 +1866,32 @@ function gisLoad(){
     s.onerror=()=>{SYNC.gl=null;s.remove();rej(new Error("Couldn't load Google sign-in. Check your internet."))};document.head.appendChild(s)}));
 }
 // a sign-in window (only ever from a tap: phones block windows that open by themselves)
+// Renewing without anything appearing: a hidden frame asks Google with prompt=none.
+// If Google needs a real sign-in it refuses quietly, and Bama simply waits rather than opening a window.
+function silentToken(){
+  return new Promise((res,rej)=>{
+    if(!GOOGLE_CLIENT_ID||!S.acct||!S.acct.email)return rej(new Error("no account"));
+    const red=location.origin+location.pathname.replace(/[^/]*$/,"")+"oauth.html";
+    const u="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(GOOGLE_CLIENT_ID)
+      +"&response_type=token&scope="+encodeURIComponent(GSCOPE)
+      +"&redirect_uri="+encodeURIComponent(red)+"&prompt=none&login_hint="+encodeURIComponent(S.acct.email);
+    const f=document.createElement("iframe");
+    f.setAttribute("aria-hidden","true");f.tabIndex=-1;
+    f.style.cssText="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0";
+    let done=false;
+    const clean=()=>{done=true;window.removeEventListener("message",onMsg);try{f.remove()}catch(e){}};
+    const onMsg=e=>{
+      if(e.origin!==location.origin||!e.data||e.data.bama!=="oauth")return;
+      const q=new URLSearchParams(String(e.data.hash||"").replace(/^#/,"")),t=q.get("access_token");
+      clean();
+      if(t){SYNC.tok=t;SYNC.exp=Date.now()+(Number(q.get("expires_in")||3600)-120)*1000;res(t)}
+      else rej(new Error(q.get("error")||"no token"));
+    };
+    window.addEventListener("message",onMsg);
+    f.src=u;document.body.appendChild(f);
+    setTimeout(()=>{if(!done){clean();rej(new Error("timeout"))}},9000);
+  });
+}
 async function gToken(prompt){
   await gisLoad();
   return new Promise((res,rej)=>{
@@ -1990,22 +2016,19 @@ async function syncNow(o={}){
 function syncSoon(){
   if(!GOOGLE_CLIENT_ID||!S.acct)return;
   clearTimeout(SYNC.timer);
-  SYNC.timer=setTimeout(()=>{if(tokOk())syncNow();else SYNC.need=true},4000);
+  SYNC.timer=setTimeout(()=>{if(tokOk())syncNow();else syncAuto()},4000);
 }
 // keep in step by itself: renew the sign-in quietly when Google allows it, and only ask when it won't
 // Google is never asked for anything on its own: a renewal outside a tap flashes a window on the phone,
 // so when the hour is up Bama waits for your next tap and renews inside it, where nothing is shown.
 async function syncAuto(){
   if(!GOOGLE_CLIENT_ID||!S.acct||SYNC.busy)return;
-  if(!tokOk()){SYNC.need=true;return}
-  try{SYNC.need=false;await syncNow()}catch(e){}
+  if(!tokOk()){
+    if(SYNC.quiet&&Date.now()-SYNC.quiet<6e5)return;        // Google said no: don't ask again for ten minutes
+    try{await silentToken()}catch(e){SYNC.quiet=Date.now();SYNC.need=true;return}
+  }
+  try{SYNC.need=false;SYNC.quiet=0;await syncNow()}catch(e){}
 }
-async function syncOnTap(){
-  if(!GOOGLE_CLIENT_ID||!S.acct||SYNC.busy||!SYNC.need)return;
-  SYNC.need=false;
-  try{await gToken("");await syncNow()}catch(e){SYNC.need=true}
-}
-document.addEventListener("pointerdown",()=>{if(SYNC.need)setTimeout(syncOnTap,0)},{capture:true,passive:true});
 // every minute while the app is open, and whenever you come back to it
 setInterval(()=>{if(S.acct&&document.visibilityState==="visible")syncAuto()},60000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(syncAuto,300)});
@@ -3374,7 +3397,8 @@ function profile(){
     <div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:22px">Google account</h2><span class="small">${S.acct?"Everything stays in step":"Not signed in"}</span></div>
     ${S.acct?`<div class="pf-g"><div class="pf-gi">${avatarSVG(meAv(),44)}</div>
       <div style="flex:1;min-width:160px"><b>${esc(S.acct.name||meName())}</b><div class="small mute">${esc(S.acct.email||"")}</div></div>
-      <button class="bt" id="pf-out">SIGN OUT</button></div>`
+      <button class="bt" id="pf-out">SIGN OUT</button></div>
+      ${(typeof SYNC!=="undefined"&&SYNC.need)?`<p class="small" style="margin:10px 0 0">Bama couldn't renew your Google sign-in on its own, so it has paused syncing. <button class="lnk" id="pf-re">Reconnect</button></p>`:""}`
       :`<button class="bt y" id="pf-in">SIGN IN WITH GOOGLE</button>`}
   </section>
   <section class="pn pad pf-week">
@@ -3398,6 +3422,8 @@ function profile(){
     if($("#so-yes"))$("#so-yes").onclick=()=>{shut();signOut();stopAll();home()};
   };
   if($("#pf-in"))$("#pf-in").onclick=async()=>{try{await signIn();profile()}catch(e){}};
+  if($("#pf-re"))$("#pf-re").onclick=async()=>{const b=$("#pf-re");b.textContent="Reconnecting…";
+    try{await gToken("");SYNC.need=false;SYNC.quiet=0;await syncNow();profile()}catch(e){b.textContent="Reconnect"}};
   $("#pf-coll").onclick=collection;
 }
 

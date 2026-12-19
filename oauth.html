@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bama</title>
+<meta name="robots" content="noindex"></head>
+<body>
+<script>
+/* Bama's quiet sign-in renewal: hands the result back to the app and shows nothing. */
+try{ (window.parent||window.opener).postMessage({bama:"oauth",hash:location.hash||("#"+location.search.replace(/^\?/,""))},location.origin); }catch(e){}
+</script>
+</body></html>
