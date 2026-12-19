@@ -477,7 +477,8 @@ details.adv summary{cursor:pointer;font-size:18px;min-height:40px;display:flex;a
   body[data-page=settings][data-setsec] .set-list,body[data-page=settings][data-setsec] .set-head{display:none}
   body[data-setsec=tutor] .set-sec[data-sec=tutor],body[data-setsec=sound] .set-sec[data-sec=sound],body[data-setsec=look] .set-sec[data-sec=look],
   body[data-setsec=about] .set-sec[data-sec=about],body[data-setsec=mic] .set-sec[data-sec=mic],body[data-setsec=backup] .set-sec[data-sec=backup],
-  body[data-setsec=danger] .set-sec[data-sec=danger],body[data-setsec=account] .set-sec[data-sec=account]{display:block;margin-top:14px!important}
+  body[data-setsec=danger] .set-sec[data-sec=danger],body[data-setsec=account] .set-sec[data-sec=account],
+  body[data-setsec=app] .set-sec[data-sec=app]{display:block;margin-top:14px!important}
   body[data-setsec=tutor] .set-save,body[data-setsec=sound] .set-save{display:block}
   .set-back{min-height:40px;font-size:17px;margin-bottom:12px}
 }
@@ -895,7 +896,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 13:28";
+const BAMA_VERSION="19 Dec 2026 · 15:34";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2400,7 +2401,7 @@ function settings(first,setSec){
   if(first&&needsGate())return gateIn();
   stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
-  const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
+  const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["app","This device","Put Bama on your home screen"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
@@ -2430,6 +2431,10 @@ function settings(first,setSec){
     <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-sfx" ${st.sfx!==false?"checked":""}> Sound effects on the streak screen</label>
     <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-l3" ${st.listen3!==false?"checked":""}> Hear each new phrase 3 times before moving on</label></${first?"details":"div"}></section>
   <div class="pin-b set-save"><button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></div>
+  ${first||instWhere()==="done"?"":`<section class="pn pad set-sec" data-sec="app" style="margin-top:22px">${back}<h2 style="font-size:26px">This device</h2>
+    <p class="small mute" style="margin:4px 0 10px">${window.__install?"Install Bama so it opens like any other app, with its own icon and no address bar.":"Keep Bama on your home screen or dock, with its own icon and no address bar."}</p>
+    <button class="bt y" id="s-install">${window.__install?"INSTALL THE APP":"ADD TO HOME SCREEN"}</button></section>`}
+
   ${first?"":`<section class="pn pad set-sec" data-sec="look" style="margin-top:22px">${back}<h2 style="font-size:26px">Look</h2>
     
     <div class="diff" role="radiogroup" aria-label="Look" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -2501,6 +2506,7 @@ function settings(first,setSec){
     if(!st.liveModel){$("#s-msg").innerHTML='<span class="err">Click "Save key and load models" first.</span>';return}
     save();home();
   };
+  if($("#s-install"))$("#s-install").onclick=installApp;
   if(first&&$("#k-paste"))wireKeySteps(()=>{if($("#s-load"))$("#s-load").click()});
   if(st.apiKey&&!first)$("#s-load").click();
   if(!first){
