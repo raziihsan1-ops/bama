@@ -884,7 +884,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 11:37";
+const BAMA_VERSION="19 Dec 2026 · 12:04";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1215,6 +1215,8 @@ if(!S)S={settings:{apiKey:"",textModel:"",liveModel:"",slow:true},courses:{},cur
 S.cp=S.cp||{items:[],lastNew:null};          // catchphrase collection
 S.cpTr=S.cpTr||{};                            // catchphrase translations cache
 // save0 writes without counting as a change; save marks a change (for Google Drive sync)
+// a short breadcrumb trail, so a problem like a lost course map can be traced afterwards
+function logEv(e){try{S.ev=(S.ev||[]).concat([{t:new Date().toISOString().slice(5,16).replace("T"," "),e:String(e).slice(0,90)}]).slice(-30)}catch(x){}}
 let WIPING=false;   // once a wipe starts, nothing may write to storage again
 const save0=()=>{if(WIPING)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // Bama's models: lessons are written by Gemini 3.1 Flash-Lite, and the tutor and every spoken phrase are Gemini 4 Live
@@ -1959,6 +1961,10 @@ function mergeCourse(a,b){
   c.bank=bank.filter(x=>!nb.has(x.id));c.bin=bin.filter(x=>!nk.has(x.id));   // the device used last decides bank or bin
   c.tests=uniJ(a.tests,b.tests);
   if(a.map&&b.map){c.map={...ahead.map};c.map.tests=uniJ(a.map.tests,b.map.tests)}
+  if(a.map&&!b.map)logEv("merge: Drive copy had no map");
+  if(!a.map&&b.map)logEv("merge: map came from Drive");
+  c.map=(a.map&&b.map)?((ahead&&ahead.map)?ahead.map:(nw.map||od.map)):(a.map||b.map);   // a map is never lost in a merge
+  if(a.map&&b.map&&c.map&&c.map.tests!==undefined)c.map.tests=uniJ((a.map||{}).tests,(b.map||{}).tests);
   c.session=nw.session;c.pre=a.pre;c.saved=a.saved;
   c.touched=Math.max(cTime(a),cTime(b));
   return c;
@@ -2119,6 +2125,10 @@ function home(){
   if(!names.length){theme();return newCourse()}
   if(!S.courses[S.current])S.current=names[0];
   if(!S.me)return profileSetup({after:home});   // one-time: name, username and a face
+  // a course that lost its map but has a tested level: rebuild it where the test put you, quietly
+  try{const cx=course();
+    if(cx&&!(cx.map&&cx.map.chapters)&&(profileOf(cx)||{}).level&&typeof bbSwitch==="function"){logEv("map was missing on home");bbSwitch(cx)}
+  }catch(e){}
   const c=course(),li=langInfo(c.lang),t=topicOf(c),ph=PHASES[t.phase];
   c.bin=c.bin||[];purgeBin(c);
   theme(c.lang);shell("home");
@@ -2320,6 +2330,8 @@ function settings(first,setSec){
     <button class="bt y" id="t-day" style="margin-top:10px">SKIP TO TOMORROW</button>
     <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything here and reloads. You choose whether the Google Drive copy goes too.</p>
     <button class="bt r" id="t-wipe" style="margin-top:10px">WIPE THIS DEVICE \u2014 LIKE A FRESH INSTALL</button>
+    <details style="margin-top:16px"><summary class="cap" style="font-size:18px;cursor:pointer">WHAT BAMA DID LATELY</summary>
+      <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(((S.ev||[]).slice(-14).map(x=>x.t+"  "+x.e).join("\n"))||"nothing yet")}</pre></details>
     <p id="t-msg" class="small" role="status" style="margin-top:10px"></p></section>
   <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
     <p class="small" style="margin-top:8px"><b>Start again:</b> clears progress and the map. Your phrases and catchphrases stay.</p>
@@ -3828,7 +3840,7 @@ Return only JSON:
     c.map={made:today(),bbv:1,dest:"Chat like a native in everyday life (B2)",chapters:chs,ch:st,ls:0,done:0,skipped:st,levels:[],changes:[{d:today(),text:j.note||beg}]};
     c.started=c.started||today();
     const frac={A0:0,A1:0,A2:.25,B1:.5,B2:.75}[p.level]??0;if(!c.sessions)c.unit=Math.floor(unitCount(c)*frac);
-    c.session=null;save();
+    c.session=null;logEv(`map made ${p.level} ch${st+1}/${chs.length}`);save();
     if(!/^English/i.test(E)){$(".cap").innerHTML="TRANSLATING<br>YOUR MAP…";await bbLocalize(c,[st,st+1],true).catch(()=>{})}
     await Promise.race([notesP,new Promise(r=>setTimeout(r,4000))]);
     mapView(c,{first:true});
@@ -3839,6 +3851,7 @@ Return only JSON:
 }
 // an older Gemini-written map can switch to the backbone, starting at the level you're at
 function bbSwitch(c){
+  logEv("map rebuilt from level "+((profileOf(c)||{}).level||"?"));
   const p=profileOf(c),old=c.map||{},chs=bbChapters(c),st=bbFirstOf(chs,(p.level||"A1").replace("A0","A1"));
   if(st===0&&/^A[01]/.test(p.level||"A1")&&!(c.sessions>0))chs[0].lessons.unshift(zeroLesson(c));
   c.map={made:today(),bbv:1,dest:"Chat like a native in everyday life (B2)",chapters:chs,ch:st,ls:0,done:old.done||0,skipped:st,levels:[],tests:old.tests||[],changes:[{d:today(),text:"Switched to Bama's expert route, starting at your level."}]};
