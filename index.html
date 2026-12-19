@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 21:09";
+const BAMA_VERSION="19 Dec 2026 · 21:42";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1570,7 +1570,7 @@ function speak(text,code,onend,mode,voice,onfail,onstart){
   let tick=null;
   if(!hasClip(text,lang,voice)){document.body.dataset.vw="1";
     const show=()=>{if(tok!==VOICE.tok){clearInterval(tick);return}const s=Math.round((Date.now()-t0)/1000),w=Math.ceil((VOICE.ttsWait-Date.now())/1000);
-      vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Bama is recording this${s>=2?` · ${s} s`:""}…`)};
+      vstat(w>0?`Google's free limit is busy: the voice comes in about ${w} s`:`Baming${s>=2?` · ${s} s`:""}…`)};
     show();tick=setInterval(show,500)}
   // the button you just tapped shows that its voice is on the way
   const lb=VOICE.lastBtn,btn=!hasClip(text,lang,voice)&&lb&&Date.now()-lb.t<800&&lb.el.isConnected?lb.el:null;
@@ -2440,7 +2440,7 @@ function settings(first,setSec){
   if(first&&needsGate())return gateIn();
   stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
-  const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["app","This device","Put Bama on your home screen"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
+  const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["app","This device","Put Bama on your home screen"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["danger","Danger zone","Start a language again, delete a course"]];
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
@@ -2465,9 +2465,7 @@ function settings(first,setSec){
     <p class="small" style="margin:4px 0 8px">No sound? Play three test sounds.</p>
     <button class="bt y" id="s-snd">TEST SOUND</button><div id="s-sndout" class="sc-out" role="status" aria-live="polite"></div>
     <h2 style="font-size:24px;margin-top:22px">Pronunciation</h2>
-    <div class="diff" role="radiogroup" aria-label="Pronunciation voice" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button role="radio" data-vo="gemini" aria-checked="${st.voice!=="device"}"><span class="cap">GEMINI VOICE</span>Native pronunciation, every language.</button>
-      <button role="radio" data-vo="device" aria-checked="${st.voice==="device"}"><span class="cap">THIS DEVICE'S VOICE</span>Offline, but rougher.</button></div>
+    <p class="small" style="margin:4px 0 0">Phrases are spoken by Gemini, with native pronunciation in every language.</p>
     <label class="l" for="s-tts">Gemini pronunciation model</label><select id="s-tts"><option value="${esc(st.ttsModel||"")}">${esc(st.ttsModel||"Use the voice tutor model")}</option></select>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label>
     <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-sfx" ${st.sfx!==false?"checked":""}> Sound effects on the streak screen</label>
@@ -2488,21 +2486,17 @@ function settings(first,setSec){
   <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<details><summary class="cap" style="font-size:22px;cursor:pointer">MICROPHONE HELP</summary><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></details></section>
   <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small" style="margin-top:2px">Bama version: <b>${esc(BAMA_VERSION)}</b></p><p class="small mute" style="margin-top:6px">A copy of your progress as a file.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div></section>
-  <section class="pn pad set-sec" data-sec="testing" style="margin-top:22px">${back}<h2 style="font-size:26px">Testing tools</h2>
-    <p class="small" style="margin-top:6px"><b>Reset for testing:</b> back to day 1. Your course map and the lessons already written are kept.</p>
-    <button class="bt" id="t-reset" style="margin-top:10px">RESET EVERYTHING FOR TESTING</button>
-    <p class="small" style="margin-top:16px"><b>Skip to tomorrow:</b> acts as if a day has passed. Tap again for another.</p>
-    <button class="bt y" id="t-day" style="margin-top:10px">SKIP TO TOMORROW</button>
-    <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything here and reloads. You choose whether the Google Drive copy goes too.</p>
-    <button class="bt r" id="t-wipe" style="margin-top:10px">WIPE THIS DEVICE \u2014 LIKE A FRESH INSTALL</button>
-    <details style="margin-top:16px"><summary class="cap" style="font-size:18px;cursor:pointer">WHAT BAMA DID LATELY</summary>
-      <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(((S.ev||[]).slice(-14).map(x=>x.t+"  "+x.e).join("\n"))||"nothing yet")}</pre></details>
-    <p id="t-msg" class="small" role="status" style="margin-top:10px"></p></section>
   <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
     <p class="small" style="margin-top:8px"><b>Start again:</b> clears progress and the map. Your phrases and catchphrases stay.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" data-rs="${esc(n)}">START ${esc(n.toUpperCase())} AGAIN</button>`).join("")}</div>
     <p class="small" style="margin-top:14px"><b>Delete:</b> removes the language and its phrases.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" style="color:#b01818" data-del="${esc(n)}">DELETE ${esc(n.toUpperCase())}</button>`).join("")||'<span class="small mute">No courses yet.</span>'}</div><p id="s-confirm" class="err" style="margin-top:8px"></p></section>`}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" style="color:#b01818" data-del="${esc(n)}">DELETE ${esc(n.toUpperCase())}</button>`).join("")||'<span class="small mute">No courses yet.</span>'}</div><p id="s-confirm" class="err" style="margin-top:8px"></p>
+    <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything here and reloads. You choose whether the Google Drive copy goes too.</p>
+    <button class="bt r" id="t-wipe" style="margin-top:10px">WIPE THIS DEVICE \u2014 LIKE A FRESH INSTALL</button>
+    <details style="margin-top:16px"><summary class="cap" style="font-size:18px;cursor:pointer">WHAT BAMA DID LATELY</summary>
+      <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(((S.ev||[]).slice(-14).map(x=>x.t+"  "+x.e).join("\n"))||"nothing yet")}</pre></details>
+    <p id="t-msg" class="small" role="status" style="margin-top:10px"></p>
+  </section>`}
   </div>`;
   // phone: settings is a list; each section opens on its own screen
   const openSec=k=>{if(k)document.body.dataset.setsec=k;else delete document.body.dataset.setsec;$("#app").scrollTop=0};
@@ -2527,7 +2521,7 @@ function settings(first,setSec){
     const ts=ttsModels(models);$("#s-tts").innerHTML=ts.map(n=>`<option value="${esc(n)}" ${n===st.ttsModel?"selected":""}>${esc(n)}</option>`).join("")+`<option value="" ${st.ttsModel?"":"selected"}>Use the voice tutor model</option>`;
     $("#s-msg").textContent=`Found ${lv.length} voice and ${tx.length} text models.`;
   };
-  let voice=st.voice||"gemini";
+  let voice="gemini";   // Gemini is the only voice now
   $$("[data-vo]").forEach(b=>b.onclick=()=>{voice=b.dataset.vo;$$("[data-vo]").forEach(x=>x.setAttribute("aria-checked",x===b))});
   {let on=false;const show=()=>{const k=cleanKey($("#s-key").value);$("#s-l4v").innerHTML=on?(k?`Your key ends in <b class="tl">…${esc(k.slice(-4))}</b>`:"No key yet"):"";$("#s-last4").textContent=on?"Hide":"Show last 4";$("#s-last4").setAttribute("aria-expanded",on)};
    $("#s-last4").onclick=()=>{on=!on;show()};$("#s-key").addEventListener("input",()=>{if(on)show()})}
@@ -3882,7 +3876,7 @@ function aboutYou(c,after,o={}){
       rec.timer=setTimeout(()=>mic.click(),25000);return}
     clearTimeout(rec.timer);const r=rec.stop();rec=null;mic.innerHTML=ICN.mic(22,"#fff");mic.setAttribute("aria-label","Say it instead of typing");
     if(r.sec<0.6){st.textContent="That was very short. Try again.";return}
-    st.textContent="Bama is listening to that…";
+    st.textContent="Baming…";
     try{
       const j=await genParts([{text:`A language learner is telling a language app about themselves (any language, maybe mixed). Listen and return only JSON: {"text":"what they said, cleaned up, in ${c.explain}","why":[only items from ${JSON.stringify(AY_WHY)} that clearly apply],"likes":[short interests they mention, 1-3 words each, Capitalised],"time":"one of ${JSON.stringify(AY_TIME)} if they mention time per day, else empty"}`},{inlineData:{mimeType:"audio/wav",data:r.b64}}]);
       if(j.text){p.own=j.text;$("#ay-own").value=j.text}
