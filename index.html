@@ -882,7 +882,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 11:10";
+const BAMA_VERSION="19 Dec 2026 · 11:16";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2086,6 +2086,7 @@ function openMenu(){
 /* ---------- home ---------- */
 function home(){
   if(needsGate())return gateIn();
+  try{const c0=course();if(c0&&typeof autoLevel==="function")autoLevel(c0)}catch(e){}
   stopAll();
   if(!S.settings.apiKey){theme();return settings(true)}
   const names=Object.keys(S.courses);
@@ -3720,6 +3721,21 @@ ${all?"CHAPTERS:\n"+m.chapters.map((x,i)=>`${i+1}. ${x.title} — ${x.goal}`).jo
   save();
 }
 const bbFirstOf=(chs,lv)=>Math.max(0,chs.findIndex(x=>x.cefr===lv));
+const LV_ORDER=["A1","A2","B1","B2","C1"];
+const lvIdx=s=>{let k=String(s||"A1").slice(0,2).toUpperCase();if(k==="A0")k="A1";const i=LV_ORDER.indexOf(k);return i<0?0:i};
+// the first chapter that is at the learner's level or above
+function firstChapterAt(chs,lv){const want=lvIdx(lv);for(let i=0;i<chs.length;i++)if(lvIdx(chs[i].cefr)>=want)return i;return 0}
+// the test said one level, the map is sitting on a lower one
+function levelGap(c){const m=c&&c.map;if(!m||!m.chapters||!m.chapters.length)return 0;
+  const lv=(profileOf(c)||{}).level;if(!lv)return 0;
+  const want=firstChapterAt(m.chapters,lv);return want>(m.ch||0)?want:0}
+// nothing much done yet: just move the course to where the test put them
+function autoLevel(c){const w=levelGap(c);if(!w||(c.map.done||0)>2)return false;
+  const lv=(profileOf(c)||{}).level;
+  c.map.ch=w;c.map.ls=0;c.map.skipped=w;c.session=null;delete c.pre;
+  (c.map.changes=c.map.changes||[]).push({d:today(),text:`Moved up to ${lv}: that is where your test placed you.`});
+  const frac={A1:0,A2:.25,B1:.5,B2:.75}[String(lv).slice(0,2)]??0;if(!c.sessions)c.unit=Math.floor(unitCount(c)*frac);
+  save();return true}
 async function placeAndPlan(c,o){
   stopAll();
   plainFrame(`YOUR PLAN · ${c.lang.toUpperCase()}`,85,`
@@ -3742,11 +3758,13 @@ ${planBrief(c)}
 ${evidence}
 The course follows a fixed expert route of chapters (each = 7 lessons + a chapter test):
 ${chs.map((x,i)=>`${i+1}. ${x.cefr} ${x.title}`).join("\n")}
-Decide where they start: the first chapter that has things they can't yet do confidently. Don't skip what they haven't shown they know; when unsure, start earlier.
+Decide where they start: the FIRST chapter AT THE LEVEL you just gave them that has things they can't yet do confidently. The start chapter's CEFR must match the level in your answer, never a lower one \u2014 a B1 learner never starts on A1 chapters. Within that level, when unsure, pick its earliest chapter.
 Return only JSON:
 {"level":"A0, A1, A2, B1 or B2 (A0 = complete beginner)","level_note":"one ${E} sentence to the learner: where they are, kind and honest","strong":[up to 4 short ${E} items],"weak":[up to 4 short ${E} items],"start":chapter number,"note":"2-3 ${E} sentences to the learner: why they start there (mention their test and their interests)"}`);
     const p=profileOf(c);Object.assign(p,{level:j.level||"A1",levelNote:j.level_note||"",strong:j.strong||[],weak:j.weak||[],placed:today()});
     let st=Math.max(0,Math.min(chs.length-1,(parseInt(j.start)||1)-1));
+    const minSt=firstChapterAt(chs,p.level);          // never start below the level the test gave them
+    if(st<minSt){st=minSt;j.note=(j.note?j.note+" ":"")+`Your course starts at ${p.level}, where the test placed you.`}
     if(st===0&&/^A[01]/.test(p.level))chs[0].lessons.unshift(zeroLesson(c));
     const beg=/^English/i.test(E)?"You're starting from zero, so the map begins with the sounds of "+L+" and the first everyday phrases.":"";
     c.map={made:today(),bbv:1,dest:"Chat like a native in everyday life (B2)",chapters:chs,ch:st,ls:0,done:0,skipped:st,levels:[],changes:[{d:today(),text:j.note||beg}]};
@@ -4057,6 +4075,7 @@ function mapView(c,o={}){
   stopAll();theme(c.lang);shell("map");
   const m=c.map,p=profileOf(c);
   if(!m){home();return}
+  const gapN=levelGap(c);
   if(m.chapters[m.ch]?.rough&&!m.planning)planNextChapter(c).then(()=>{if(view&&$("#map-page"))mapView(c,o)});
   const ch=m.chapters[m.ch]||{},ls=ch.lessons||[],nowI=m.ls;
   const lessonRow=(x,i)=>{const cls=i<nowI?"done":i===nowI&&!m.testDue?"now":"",kept=(c.saved||[]).includes(m.ch+"."+i);
@@ -4078,6 +4097,9 @@ function mapView(c,o={}){
       <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">COURSE MAP</div>
         <h1 class="cap" style="margin:2px 0 0;font-size:clamp(30px,3.6vw,46px);line-height:1">CHAPTER ${m.ch+1} · ${esc((ch.title||"").toUpperCase())}</h1>${ch.goal?`<div style="font-size:16px;margin-top:4px">${esc(ch.goal)}</div>`:""}</div>
         <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> · ${m.done||0} done in all</div></div>
+      ${gapN?`<div class="pn pad lv-fix"><b class="cap" style="font-size:20px">YOUR TEST SAID ${esc(String((profileOf(c)||{}).level||""))}</b>
+        <p style="margin:6px 0 10px">This course is still on ${esc(String((m.chapters[m.ch]||{}).cefr||"A1"))} chapters. Move it to your level and keep everything you have done.</p>
+        <button class="bt y" id="lv-go">MOVE TO ${esc(String((profileOf(c)||{}).level||""))} →</button></div>`:""}
       ${ls.length?`<input type="checkbox" id="lsn-det" class="lsn-cb"><label class="lsn-sw" for="lsn-det"><span class="box"></span><span>Show what each lesson covers</span></label>
       <div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
         <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>${m.levelDue?m.levelDue+" level test":"Chapter test"}</b><small>Pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
@@ -4101,6 +4123,11 @@ function mapView(c,o={}){
     </aside>
   </div>
   <div class="pin-b ph-only">${o.first?`<button class="bt r big" id="mp-start2">START LESSON 1 →</button>`:m.testDue?`<button class="bt r big" id="mp-test2">CHAPTER TEST →</button>`:`<button class="bt r big" id="mp-start2">START LESSON ${Math.min(nowI+1,ls.length||CH_LEN)} →</button>`}</div></div>`;
+  if($("#lv-go"))$("#lv-go").onclick=()=>{const w2=levelGap(c);if(!w2)return;
+    const lv=(profileOf(c)||{}).level;
+    c.map.ch=w2;c.map.ls=0;c.map.skipped=Math.max(c.map.skipped||0,w2);c.session=null;delete c.pre;
+    (c.map.changes=c.map.changes||[]).push({d:today(),text:`Moved up to ${lv}: that is where your test placed you.`});
+    save();toast(`Your course is on ${lv} now`);mapView(c)};
   $$("[data-again]").forEach(b=>b.onclick=()=>replayLesson(c,m.ch,+b.dataset.again));
   $$("[data-mt]").forEach(b=>b.onclick=()=>{$(".map-grid").dataset.mtabOn=b.dataset.mt;$$("[data-mt]").forEach(x=>x.setAttribute("aria-selected",x===b));$("#app").scrollTop=0});
   if($("#mp-start2"))$("#mp-start2").onclick=()=>{c.session=null;save();session()};
