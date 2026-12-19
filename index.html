@@ -824,6 +824,18 @@ body{overflow-wrap:break-word}
 .facts{display:flex;gap:0;flex-wrap:wrap;font:700 16px 'Comic Neue',sans-serif;color:#444;justify-content:center;margin:2px 0 6px}
 .facts span:not(:last-child)::after{content:"·";margin:0 10px;color:#aaa}
 
+/* the sign-in gate */
+.gate{max-width:560px;margin:6vh auto 0;text-align:left}
+.gate-logo .cap{font-size:clamp(54px,10vw,86px);color:var(--yel);text-shadow:6px 6px 0 var(--ink);line-height:1}
+.pf-acct{margin-top:14px}
+.pf-g{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pf-gi{line-height:0;flex:none}
+/* the home cover: START stays on screen, no big empty middle */
+@media (max-width:760px){
+  .home-grid>.cover{height:auto;min-height:calc(100dvh - 150px);justify-content:flex-start;gap:14px;padding-bottom:26px}
+  .home-grid>.cover>:first-child{margin-top:0}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -847,7 +859,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 08:34";
+const BAMA_VERSION="19 Dec 2026 · 10:26";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1944,7 +1956,7 @@ async function syncNow(o={}){
         _fp=progFP();
       }
       S.acct.at=Date.now();SYNC.checked=true;SYNC.need=false;save0();
-      if(out==="pulled"&&o.after!=="stay")setTimeout(()=>{stopAll();home();toast("Your latest progress is here from Google Drive.")},0);
+      if(out==="pulled"&&o.after!=="stay")setTimeout(()=>{stopAll();home()},0);   // quietly: no popup
       return out;
     }catch(e){SYNC.err=e.message;SYNC.need=true;if(o.tap)throw e;return "error"}
     finally{SYNC.busy=null;syncBadge()}
@@ -1990,7 +2002,7 @@ function signOut(){
 }
 // the small "sync" bar on home: shows when Drive hasn't been checked this session, or a save is waiting
 function syncBadge(state){
-  const el=$("#syncbar");if(!el)return;
+  const el=$("#syncbar");if(!el)return;el.hidden=true;if(1)return;   // syncing is silent now
   if(!GOOGLE_CLIENT_ID||!S.acct){el.hidden=true;return}
   const waiting=(S.updated||0)>(S.acct.lastSync||0);
   if(state==="busy"){el.hidden=false;el.innerHTML=`<span>Syncing with Google Drive…</span>`;return}
@@ -2044,6 +2056,7 @@ function openMenu(){
 
 /* ---------- home ---------- */
 function home(){
+  if(needsGate())return gateIn();
   stopAll();
   if(!S.settings.apiKey){theme();return settings(true)}
   const names=Object.keys(S.courses);
@@ -2119,6 +2132,26 @@ function home(){
   $$("[data-iss]").forEach(b=>{if(b.dataset.iss!=="0"&&mp)b.onclick=()=>mapView(c)});
   if(c&&c.map&&!c.map.testDue)setTimeout(()=>{if(course()===c)prepareNext(c)},2500);
 }
+
+/* ---------- you sign in with Google first: that account is your Bama account ---------- */
+function gateIn(msg){
+  stopAll();theme();shell("gate");
+  app.innerHTML=`<div class="wrap"><section class="pn pad gate">
+    <div class="gate-logo"><span class="cap">BAMA!</span></div>
+    <h1 class="cap" style="font-size:clamp(38px,7vw,62px);line-height:.95;margin:10px 0 0">YOUR DAILY<br>LANGUAGE TUTOR</h1>
+    <p style="font-size:19px;margin:10px 0 0">Sign in with Google. Your lessons, phrases, streak and key then follow you to every device you use.</p>
+    <button class="bt y big" id="g-in" style="margin-top:18px">SIGN IN WITH GOOGLE</button>
+    <p class="err" id="g-err" role="alert">${msg?esc(msg):""}</p>
+    <p class="small mute" style="margin-top:14px">Bama keeps one private file in a hidden folder in your Google Drive. It can't see your other files.</p>
+  </section></div>`;
+  $("#g-in").onclick=async()=>{
+    const b=$("#g-in");b.disabled=true;b.textContent="SIGNING IN…";$("#g-err").textContent="";
+    try{await signIn();stopAll();home()}
+    catch(e){b.disabled=false;b.textContent="SIGN IN WITH GOOGLE";
+      $("#g-err").textContent=/popup|blocked/i.test(e.message||"")?"Your browser blocked the Google window. Allow pop-ups for this page and tap again.":"Couldn't sign in: "+(e.message||"try again")}
+  };
+}
+const needsGate=()=>!!GOOGLE_CLIENT_ID&&!S.acct;
 /* ---------- pick a new language ---------- */
 // home: your catchphrase collection at a glance
 function collBox(){
@@ -2165,7 +2198,7 @@ function acctBox(first){
       <button class="bt y" id="ac-in">SIGN IN WITH GOOGLE</button>
       <p class="small mute" style="margin:12px 0 0">One private file in a hidden Bama folder. Bama can't see your other files.</p><p class="err" id="ac-err" role="alert"></p>`;
     $("#ac-in").onclick=async()=>{$("#ac-err").textContent="";$("#ac-in").disabled=true;$("#ac-in").textContent="SIGNING IN…";
-      try{const r=await signIn();if(r==="pulled"){if(!S.settings.apiKey)return acctBox(first);stopAll();home();toast("Welcome back! Your progress is here from Google Drive.");return}acctBox(first)}
+      try{const r=await signIn();if(r==="pulled"){if(!S.settings.apiKey)return acctBox(first);stopAll();home();return}acctBox(first)}
       catch(e){$("#ac-err").textContent=e.message;$("#ac-in").disabled=false;$("#ac-in").textContent="SIGN IN WITH GOOGLE"}};
     return;
   }
@@ -2175,21 +2208,22 @@ function acctBox(first){
     <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="bt y" id="ac-sync">SYNC NOW</button><button class="bt" id="ac-out">SIGN OUT</button></div>
     <p class="small mute" style="margin:12px 0 0">Saved automatically while you use Bama. Your Gemini key and voice recordings stay on this device.</p><p class="err" id="ac-err" role="alert"></p>`;
   $("#ac-sync").onclick=async()=>{$("#ac-err").textContent="";$("#ac-sync").disabled=true;$("#ac-sync").textContent="SYNCING…";
-    try{const r=await syncNow({tap:true,after:"stay"});if(r==="pulled"){stopAll();home();toast("Your latest progress is here from Google Drive.");return}acctBox(first)}
+    try{const r=await syncNow({tap:true,after:"stay"});if(r==="pulled"){stopAll();home();return}acctBox(first)}
     catch(e){acctBox(first);$("#ac-err").textContent=e.message}};
   $("#ac-out").onclick=()=>{signOut();acctBox(first)};
 }
 function settings(first,setSec){
+  if(first&&needsGate())return gateIn();
   stopAll();shell(first?"setup":"settings");
   const st=S.settings,c=course();
   const secs=[...(GOOGLE_CLIENT_ID?[["account","Google account","Save your progress to Google Drive"]]:[]),["tutor","Tutor & key","Gemini key, lesson and tutor models"],["sound","Voice & sound","Sound check, Gemini voice, speed"],["look","Look","Colour or black & white"],["about","About you","Your interests, for stories and chats"],["mic","Microphone help","When the tutor can't hear you"],["backup","Backup","Save or restore your progress"],["testing","Testing tools","Reset for testing, skip to tomorrow"],["danger","Danger zone","Start a language again, delete a course"]];
   const back=`<button class="bt ph-only set-back" data-setback>← SETTINGS</button>`;
   app.innerHTML=`<div class="wrap set-wrap" style="max-width:1100px">
   <section class="pn cover dots set-head" style="min-height:0;gap:10px"><span class="tag">${first?"BEFORE WE START":"SETTINGS"}</span><h1 class="lang" style="font-size:clamp(46px,8vw,110px)">${first?"PLUG IN YOUR TUTOR!":"SETTINGS"}</h1>
-  ${first?`<p style="font-size:19px">Two steps. Sign in with Google so Bama can keep everything in step across your devices, then plug in your free Gemini key.</p>`:""}</section>
+  ${first?`<p style="font-size:19px">One last thing: your tutor runs on Google\u2019s Gemini. Get a free key and paste it below.</p>`:""}</section>
   ${first?"":`<nav class="set-list ph-only" aria-label="Settings sections">${secs.filter(x=>x[0]!=="about"||c).map(x=>`<button class="set-li" data-setgo="${x[0]}"><b class="cap">${x[1]}</b><span>${x[2]}</span><i aria-hidden="true">›</i></button>`).join("")}</nav>`}
-  ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"1 · Sign in with Google":"Google account"}</h2><div id="acct"></div></section>`:""}
-  ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">2 · Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
+  ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"Signed in":"Google account"}</h2><div id="acct"></div></section>`:""}
+  ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
     <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
@@ -3306,6 +3340,13 @@ function profile(){
     </div>
     <button class="bt" id="pf-edit">EDIT →</button>
   </section>
+  <section class="pn pad pf-acct">
+    <div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:22px">Google account</h2><span class="small">${S.acct?"Everything stays in step":"Not signed in"}</span></div>
+    ${S.acct?`<div class="pf-g"><div class="pf-gi">${avatarSVG(meAv(),44)}</div>
+      <div style="flex:1;min-width:160px"><b>${esc(S.acct.name||meName())}</b><div class="small mute">${esc(S.acct.email||"")}</div></div>
+      <button class="bt" id="pf-out">SIGN OUT</button></div>`
+      :`<button class="bt y" id="pf-in">SIGN IN WITH GOOGLE</button>`}
+  </section>
   <section class="pn pad pf-week">
     <div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:22px">This week</h2><span class="small">${weekDone(c)} lesson${weekDone(c)===1?"":"s"}</span></div>
     ${c?weekPanels(c,38):""}
@@ -3319,6 +3360,14 @@ function profile(){
   </div></div>`;
   paintAvatar();
   $("#pf-edit").onclick=()=>profileSetup({after:profile});
+  if($("#pf-out"))$("#pf-out").onclick=()=>{
+    sheet("Sign out of Bama?",`<p style="margin:0 0 12px">Your progress stays in your Google Drive. Signing in again brings it all back.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt r" id="so-yes">SIGN OUT</button><button class="bt" id="so-no">STAY</button></div>`);
+    const shut=()=>{const sh=$(".sheet");if(sh)sh.remove()};
+    if($("#so-no"))$("#so-no").onclick=shut;
+    if($("#so-yes"))$("#so-yes").onclick=()=>{shut();signOut();stopAll();home()};
+  };
+  if($("#pf-in"))$("#pf-in").onclick=async()=>{try{await signIn();profile()}catch(e){}};
   $("#pf-coll").onclick=collection;
 }
 
