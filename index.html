@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:38";
+const BAMA_VERSION="19 Dec 2026 · 16:49";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -3625,6 +3625,7 @@ const VID_LEVEL={
 const vidWhat=lv=>lv==="A1"?"short, slow and fun":lv==="A2"?"real life, clearly spoken":lv==="B1"?"what people there really watch":"full speed, no hand-holding";
 // Gemini says what to watch; YouTube says which video that is, so the link always opens a real one
 const YT="https://www.googleapis.com/youtube/v3/search";
+const MIN_VID=180;   // Shorts run to three minutes, so anything longer is a real video
 // one honest notice, wherever the picks are shown
 function ytOffNote(){
   const needKey=!(S.settings.ytKey||"").trim();
@@ -3641,15 +3642,30 @@ function ytQuery(v){
   return (ch?ch+" ":"")+ttl || clean(v.q);
 }
 async function ytFind(q){
-  const k=(S.settings.ytKey||"").trim()||S.settings.apiKey;   // a Gemini key cannot call this API, so a separate YouTube key wins
-  const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(k)}`;
+  const k=ytKey();
+  // five candidates, so there is something left after the Shorts are dropped
+  const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=5&q=${encodeURIComponent(q)}&key=${encodeURIComponent(k)}`;
   const r=await fetchT(u,{},15000,"YouTube");
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error((j.error&&j.error.message)||"YouTube search failed");e.code=r.status;throw e}
-  const it=(j.items||[])[0];if(!it||!it.id||!it.id.videoId)return null;
-  const s=it.snippet||{};
-  return {id:it.id.videoId,title:s.title||"",channel:s.channelTitle||"",
-          thumb:((s.thumbnails||{}).medium||(s.thumbnails||{}).default||{}).url||""};
+  return (j.items||[]).filter(it=>it&&it.id&&it.id.videoId).map(it=>{
+    const s=it.snippet||{};
+    return {id:it.id.videoId,title:s.title||"",channel:s.channelTitle||"",
+            thumb:((s.thumbnails||{}).medium||(s.thumbnails||{}).default||{}).url||""};
+  });
+}
+function ytKey(){return (S.settings.ytKey||"").trim()||S.settings.apiKey}   // a Gemini key cannot call this API
+function ytSecs(d){const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d||"")||[];return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)}
+// YouTube has no "no Shorts" switch, so ask how long each candidate is and drop the short ones
+async function ytLengths(ids){
+  const out={};
+  for(let i=0;i<ids.length;i+=50){
+    const part=ids.slice(i,i+50);
+    const u=`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${part.join(",")}&key=${encodeURIComponent(ytKey())}`;
+    try{const r=await fetchT(u,{},15000,"YouTube");const j=await r.json().catch(()=>({}));
+      (j.items||[]).forEach(it=>{out[it.id]=ytSecs(((it.contentDetails)||{}).duration)})}catch(e){}
+  }
+  return out;
 }
 // ask Gemini for real channels and shows, for this language and this level
 async function vidFetch(c){
@@ -3676,17 +3692,27 @@ Rules:
   if(!picks.length)throw new Error("no picks");
   // turn each one into an actual video on YouTube
   VID_YT.off=false;
-  let hit=0,miss=0,bad="";          // count what the YouTube lookup actually did, so a failure can be read afterwards
-  const found=await Promise.all(picks.map(async x=>{
-    try{const r=await ytFind(`${x.name} ${x.channel||""}`.trim()||x.q);
-      if(r){hit++;return {...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb}}
-      miss++;return x}
+  let hit=0,miss=0,bad="",shorts=0;   // what the lookup did, so a failure can be read afterwards
+  const cand=await Promise.all(picks.map(async x=>{
+    try{return await ytFind(ytQuery(x))}
     catch(e){
       if(!bad)bad=(e.code||"?")+" "+(e.message||"").slice(0,60);
       if(e.code===401||e.code===403||e.code===400)VID_YT.off=true;
-      return x}
+      return null}
   }));
-  if(typeof logEv==="function")logEv(`YouTube: ${hit} found, ${miss} no match${bad?", error "+bad:""}`);
+  // one call for every candidate's length, then keep only real videos
+  const ids=[...new Set(cand.filter(Boolean).flat().map(r=>r.id))];
+  const len=ids.length?await ytLengths(ids):{};
+  const found=picks.map((x,i)=>{
+    const list=cand[i];if(!list)return x;
+    const okay=list.filter(r=>(len[r.id]||0)>MIN_VID);
+    shorts+=list.length-okay.length;
+    const r=okay[0];
+    if(!r){miss++;return x}
+    hit++;
+    return {...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb,secs:len[r.id]||0};
+  });
+  if(typeof logEv==="function")logEv(`YouTube: ${hit} found, ${miss} no match, ${shorts} shorts skipped${bad?", error "+bad:""}`);
   picks=found;
   S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
   return picks;
