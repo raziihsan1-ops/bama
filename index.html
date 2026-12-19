@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:29";
+const BAMA_VERSION="19 Dec 2026 · 16:38";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2435,6 +2435,9 @@ function settings(first,setSec){
   ${first?keySteps():""}
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">${first?"Your key goes here":"Your tutor"}</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
+    ${first?"":`<label class="l" for="s-ytkey" style="margin-top:14px">YouTube key <span class="mute">- optional, for opening the exact video</span></label>
+    <input id="s-ytkey" type="password" value="${esc(st.ytKey||"")}" autocomplete="off" placeholder="leave blank and videos open a search">
+    <p class="small mute" style="margin:6px 0 0">A Gemini key cannot read YouTube; Google keeps them apart. Make a separate key at <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> (Create credentials &rarr; API key), restrict it to YouTube Data API v3, and paste it here.</p>`}
     <div style="display:flex;gap:10px;align-items:center;margin-top:6px${first?";display:none":""}"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
     <p class="small mute" style="margin-top:6px">${S.acct?"Travels to your other devices.":"Sign in with Google and it follows you."}</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="${first?'lnk':'bt y'}" id="s-load">${first?"check my key again":"SAVE KEY AND LOAD MODELS"}</button><span id="s-msg" class="small" role="status"></span></div>
@@ -2515,6 +2518,7 @@ function settings(first,setSec){
    $("#s-last4").onclick=()=>{on=!on;show()};$("#s-key").addEventListener("input",()=>{if(on)show()})}
   $("#s-load").onclick=async()=>{
     st.apiKey=cleanKey($("#s-key").value);$("#s-key").value=st.apiKey;
+    if($("#s-ytkey"))st.ytKey=cleanKey($("#s-ytkey").value);
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
     save();$("#s-msg").textContent="Checking…";
     let tries=0;
@@ -2525,7 +2529,8 @@ function settings(first,setSec){
     go();
   };
   $("#s-save").onclick=()=>{
-    st.apiKey=cleanKey($("#s-key").value);st.textModel=$("#s-text").value;st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.listen3=$("#s-l3")?$("#s-l3").checked:st.listen3;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
+    st.apiKey=cleanKey($("#s-key").value);st.textModel=$("#s-text").value;
+    if($("#s-ytkey"))st.ytKey=cleanKey($("#s-ytkey").value);st.liveModel=$("#s-live").value;st.slow=$("#s-slow").checked;st.sfx=$("#s-sfx")?$("#s-sfx").checked:st.sfx;st.listen3=$("#s-l3")?$("#s-l3").checked:st.listen3;st.waitMs=0;st.ttsModel=$("#s-tts").value;st.voice=voice;VOICE.ttsDown=false;VOICE.ttsWait=0;
     if(!st.apiKey){$("#s-msg").innerHTML='<span class="err">Paste your key first.</span>';return}
     if(!st.liveModel){$("#s-msg").innerHTML='<span class="err">Click "Save key and load models" first.</span>';return}
     save();home();
@@ -3621,12 +3626,23 @@ const vidWhat=lv=>lv==="A1"?"short, slow and fun":lv==="A2"?"real life, clearly 
 // Gemini says what to watch; YouTube says which video that is, so the link always opens a real one
 const YT="https://www.googleapis.com/youtube/v3/search";
 // one honest notice, wherever the picks are shown
-function ytOffNote(){return `<div class="pn pad" style="background:#ffd400;margin-top:12px">
+function ytOffNote(){
+  const needKey=!(S.settings.ytKey||"").trim();
+  return `<div class="pn pad" style="background:#ffd400;margin-top:12px">
   <b class="cap" style="font-size:22px">THESE OPEN A SEARCH, NOT THE VIDEO</b>
-  <p class="small" style="margin:6px 0 8px">Bama needs <b>YouTube Data API v3</b> switched on for your Gemini key before it can open the exact video. It is free and takes a minute.</p>
-  <a class="bt" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">SWITCH IT ON &rarr;</a></div>`}
+  <p class="small" style="margin:6px 0 8px">${needKey
+    ?"A Gemini key cannot read YouTube - Google keeps them apart. Make a second, free key for YouTube and paste it in Settings, then these cards open the video itself."
+    :"YouTube refused the key. Check in Settings that the YouTube key is right, and that YouTube Data API v3 is on for it."}</p>
+  <a class="bt" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">MAKE THE KEY &rarr;</a></div>`}
+// what to search for when we have no video id: the channel plus a few plain words, never a long invented title
+function ytQuery(v){
+  const clean=s=>String(s||"").replace(/["'\u2018\u2019\u201c\u201d|]/g," ").replace(/\s+/g," ").trim();
+  const ch=clean(v.channel),ttl=clean(v.name||v.q).split(" ").slice(0,6).join(" ");
+  return (ch?ch+" ":"")+ttl || clean(v.q);
+}
 async function ytFind(q){
-  const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(S.settings.apiKey)}`;
+  const k=(S.settings.ytKey||"").trim()||S.settings.apiKey;   // a Gemini key cannot call this API, so a separate YouTube key wins
+  const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(k)}`;
   const r=await fetchT(u,{},15000,"YouTube");
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error((j.error&&j.error.message)||"YouTube search failed");e.code=r.status;throw e}
@@ -3667,7 +3683,7 @@ Rules:
       miss++;return x}
     catch(e){
       if(!bad)bad=(e.code||"?")+" "+(e.message||"").slice(0,60);
-      if(e.code===403||e.code===400)VID_YT.off=true;
+      if(e.code===401||e.code===403||e.code===400)VID_YT.off=true;
       return x}
   }));
   if(typeof logEv==="function")logEv(`YouTube: ${hit} found, ${miss} no match${bad?", error "+bad:""}`);
@@ -3687,7 +3703,7 @@ function vidCards(c,picks,page){
   return `<div class="vids">${picks.map((v,i)=>{
     const tag=vidTag(c,v.name),m=vidSeen()[tag]||{};
     return `<div class="vid${m.w?" done":""}">
-      <a class="vid-go" href="${v.id?`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}&sp=EgIQAQ%3D%3D`}" target="_blank" rel="noopener" data-w="${esc(tag)}">
+      <a class="vid-go" href="${v.id?`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(ytQuery(v))}&sp=EgIQAQ%3D%3D`}" target="_blank" rel="noopener" data-w="${esc(tag)}">
         <div class="th dots${v.thumb?" shot":""}" style="background-color:${VID_COLORS[i%VID_COLORS.length]}${v.thumb?`;background-image:url('${esc(v.thumb)}')`:""}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
           ${v.thumb?"":`<span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span>`}<span class="pl">${ICN.play(18)}</span>
           ${m.w?`<span class="vdone">SEEN</span>`:""}</div>
