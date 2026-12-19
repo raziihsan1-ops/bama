@@ -807,6 +807,17 @@ body{overflow-wrap:break-word}
   .pf-b svg{width:34px;height:34px}
 }
 
+/* things to watch */
+.vid{display:flex;flex-direction:column}
+.vid-go{display:block;color:inherit;text-decoration:none}
+.vid.done .th{filter:saturate(.5)}
+.vdone{position:absolute;right:8px;top:8px;background:#111;color:#fff;font:400 14px Bangers,sans-serif;letter-spacing:.06em;padding:2px 8px;border-radius:9px}
+.vrow{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.vb{font:700 13px 'Comic Neue',sans-serif;border:3px solid #111;background:#fff;border-radius:10px;padding:5px 10px;cursor:pointer;min-height:36px}
+.vb.on{background:#ffd400}
+.vb.up.on{background:#00c389;color:#fff}
+.vb.dn.on{background:#d62828;color:#fff}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -830,7 +841,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 07:14";
+const BAMA_VERSION="19 Dec 2026 · 07:27";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2075,7 +2086,7 @@ function home(){
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
   $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
   $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
-  $("#free").onclick=freeTalk;$("#add").onclick=newCourse;
+  $("#free").onclick=freeTalk;$("#h-vids")&&($("#h-vids").onclick=videosPage);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
   $$("[data-iss='0']").forEach(b=>b.onclick=()=>$("#start").click());
   [$("#h-map"),$("#h-map2")].forEach(b=>b&&(b.onclick=()=>mapView(c)));
@@ -2083,19 +2094,6 @@ function home(){
   $$("[data-iss]").forEach(b=>{if(b.dataset.iss!=="0"&&mp)b.onclick=()=>mapView(c)});
   if(c&&c.map&&!c.map.testDue)setTimeout(()=>{if(course()===c)prepareNext(c)},2500);
 }
-function videosPage(){
-  stopAll();const c=course();if(!c)return home();theme(c.lang);shell("videos");
-  app.innerHTML=`<div class="wrap">${videos(c)}</div>`;
-}
-function videos(c){
-  const lv=levelOf(c),plan=VIDEO_PLAN[lv]||VIDEO_PLAN.A1,t=topicOf(c).topic.toLowerCase();
-  const fill=s=>s.replaceAll("{L}",c.lang).replaceAll("{T}",t);
-  return `<div class="sec-h"><h2>Tonight's watch</h2><span class="small">Picked for ${lv}: ${lv==="A1"?"short, slow and fun. No heavy lessons yet.":lv==="A2"?"real life, with subtitles.":"real speed, real people."} Opens YouTube.</span></div>
-  <div class="vids">${plan.map((v,i)=>`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(fill(v[1]))}" target="_blank" rel="noopener">
-    <div class="th dots" style="background-color:${VID_COLORS[i]}"><span class="tg">${v[0]}</span><span class="wd">${VID_WORDS[v[0]]||"WATCH!"}</span><span class="pl">${ICN.play(18)}</span></div>
-    <div class="vt">${esc(fill(v[2]))}</div><div class="vm">${esc(fill(v[3]))} · on YouTube</div></a>`).join("")}</div>`;
-}
-
 /* ---------- pick a new language ---------- */
 // home: your catchphrase collection at a glance
 function collBox(){
@@ -3297,6 +3295,105 @@ function profile(){
   paintAvatar();
   $("#pf-edit").onclick=()=>profileSetup({after:profile});
   $("#pf-coll").onclick=collection;
+}
+
+/* ---------- things to watch: learner stuff at the start, what natives really watch later ---------- */
+const VID_DAYS=21;                       // how long a set of picks lasts before Bama looks again
+const vidKey=c=>c.lang+"|"+levelOf(c);
+const vidSeen=()=>(S.vidSeen=S.vidSeen||{});
+const vidTag=(c,n)=>c.lang+"|"+String(n||"").toLowerCase();
+const VID_LEVEL={
+  A1:"Made for small children or for complete beginners: cartoons, nursery songs, picture stories, very slow and clear speech. Real, well known shows and channels.",
+  A2:"Easy real content with clear speech: vlogs, cooking, travel, short stories, light interviews. Things ordinary people watch, not lessons.",
+  B1:"What native speakers really watch, in the easier formats: entertainment and comedy channels, gaming, reality, podcasts, sketch groups. NOT made for learners.",
+  B2:"Full native entertainment at normal speed: the big mainstream channels, shows and podcasts native speakers watch for fun. No concessions to learners at all.",
+  C1:"Full native content at normal speed, including fast, slangy and specialised things: debate, stand-up, long interviews, documentaries.",
+  C2:"Full native content at normal speed, including fast, slangy and specialised things: debate, stand-up, long interviews, documentaries."};
+const vidWhat=lv=>lv==="A1"?"short, slow and fun":lv==="A2"?"real life, clearly spoken":lv==="B1"?"what people there really watch":"full speed, no hand-holding";
+// ask Gemini for real channels and shows, for this language and this level
+async function vidFetch(c){
+  const L=c.lang,E=c.explain,lv=levelOf(c),p=profileOf(c);
+  const seen=Object.keys(vidSeen()).filter(k=>k.startsWith(c.lang+"|")).map(k=>k.split("|")[1]);
+  const liked=seen.filter(n=>vidSeen()[vidTag(c,n)].r===1),hated=seen.filter(n=>vidSeen()[vidTag(c,n)].r===-1);
+  const j=await gen(`You pick things to watch on YouTube for someone learning ${L}. Their level is CEFR ${lv}.
+${EXPL_RULE(E,L)}
+WHAT TO PICK: ${VID_LEVEL[lv]||VID_LEVEL.B1}
+${p.likes&&p.likes.length?`They are into: ${p.likes.join(", ")}. Lean that way where you can.`:""}
+${liked.length?`They liked: ${liked.join(", ")}. More in that spirit.`:""}
+${hated.length?`They did not like: ${hated.join(", ")}. Avoid these and anything close to them.`:""}
+${seen.length?`Already suggested, so give different ones: ${seen.slice(-20).join(", ")}.`:""}
+Return only JSON: {"picks":[exactly 6 items {"name":"the real channel, show or programme name as people search for it","kind":"ONE short word in ${E} for the sort of thing it is","what":"one short ${E} line: what it is","why":"one short ${E} line: why it suits them now","q":"the YouTube search that finds it"}]}
+Rules:
+- Every pick must be a real channel, show or programme that ${L} speakers watch today. Never invent one. If you are not sure it exists, pick something you are sure about.
+- It must be in ${L}, made by and for ${L} speakers. Not dubbed, not a learning channel${lv==="A1"||lv==="A2"?" unless the level above asks for one":""}.
+- Six different sorts of thing. Do not give six of the same.
+- Nothing with adult content, and nothing frightening for a beginner.`);
+  const picks=(j.picks||[]).filter(x=>x&&x.name&&x.q).slice(0,6);
+  if(!picks.length)throw new Error("no picks");
+  S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
+  return picks;
+}
+function vidFallback(c){
+  const lv=levelOf(c),plan=VIDEO_PLAN[lv]||VIDEO_PLAN.A1,t=topicOf(c).topic.toLowerCase();
+  const fill=s=>s.replaceAll("{L}",c.lang).replaceAll("{T}",t);
+  return plan.map(v=>({name:fill(v[2]),kind:v[0],what:fill(v[3]),why:"",q:fill(v[1]),flat:true}));
+}
+const vidPicks=c=>{const v=(S.vids||{})[vidKey(c)];return (v&&v.picks&&v.picks.length)?v.picks:null};
+const vidStale=c=>{const v=(S.vids||{})[vidKey(c)];return !v||!v.picks||!v.picks.length||daysBetween(v.at,today())>VID_DAYS};
+// card list, used on the home screen and on the videos page
+function vidCards(c,picks,page){
+  return `<div class="vids">${picks.map((v,i)=>{
+    const tag=vidTag(c,v.name),m=vidSeen()[tag]||{};
+    return `<div class="vid${m.w?" done":""}">
+      <a class="vid-go" href="https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}" target="_blank" rel="noopener" data-w="${esc(tag)}">
+        <div class="th dots" style="background-color:${VID_COLORS[i%VID_COLORS.length]}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
+          <span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span><span class="pl">${ICN.play(18)}</span>
+          ${m.w?`<span class="vdone">SEEN</span>`:""}</div>
+        <div class="vt">${esc(v.name)}</div><div class="vm">${esc(v.what||"")}${v.why?" · "+esc(v.why):""}</div></a>
+      ${page?`<div class="vrow">
+        <button class="vb${m.w?" on":""}" data-tick="${esc(tag)}" aria-pressed="${!!m.w}">${m.w?"WATCHED ✓":"MARK WATCHED"}</button>
+        <button class="vb up${m.r===1?" on":""}" data-rate="1" data-t="${esc(tag)}" aria-pressed="${m.r===1}">MORE LIKE THIS</button>
+        <button class="vb dn${m.r===-1?" on":""}" data-rate="-1" data-t="${esc(tag)}" aria-pressed="${m.r===-1}">NOT FOR ME</button>
+      </div>`:""}</div>`}).join("")}</div>`;
+}
+function vidWire(c,redraw){
+  $$("[data-w]").forEach(a=>a.onclick=()=>{const t=a.dataset.w,m=vidSeen()[t]||{};m.w=1;m.d=today();vidSeen()[t]=m;save()});
+  $$("[data-tick]").forEach(b=>b.onclick=()=>{const t=b.dataset.tick,m=vidSeen()[t]||{};m.w=m.w?0:1;m.d=today();vidSeen()[t]=m;save();redraw()});
+  $$("[data-rate]").forEach(b=>b.onclick=()=>{const t=b.dataset.t,m=vidSeen()[t]||{},r=Number(b.dataset.rate);m.r=m.r===r?0:r;vidSeen()[t]=m;save();redraw()});
+}
+// the small block on the home screen
+function videos(c){
+  const picks=(vidPicks(c)||vidFallback(c)).slice(0,4),lv=levelOf(c);
+  return `<div class="sec-h"><h2>Tonight's watch</h2><span class="small">Picked for ${lv}: ${vidWhat(lv)}. <button class="lnk" id="h-vids">See them all</button></span></div>
+  ${vidCards(c,picks,false)}`;
+}
+/* ---------- the videos page ---------- */
+function videosPage(){
+  stopAll();const c=course();if(!c)return home();theme(c.lang);shell("videos");
+  const lv=levelOf(c);
+  const draw=(picks,busy,err)=>{
+    app.innerHTML=`<div class="wrap">
+    <div class="sec-h"><h2>Things to watch</h2><span class="small">Level ${lv} · ${vidWhat(lv)}</span></div>
+    <p class="small mute" style="margin:0 0 10px">${lv==="A1"||lv==="A2"
+      ?`Made for beginners for now. As you move up, Bama swaps these for what ${esc(c.lang)} speakers really watch.`
+      :`Real ${esc(c.lang)} channels and shows, the kind people there watch for fun. Nothing made for learners.`}</p>
+    ${err?`<p class="err">${esc(err)}</p>`:""}
+    ${busy?`<div class="pn pad"><div class="cap" style="font-size:28px">LOOKING FOR TONIGHT'S WATCH…</div><div class="meter" style="margin-top:10px"><i class="indet"></i></div></div>`:vidCards(c,picks,true)}
+    <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="bt y" id="v-new" ${busy?"disabled":""}>GIVE ME DIFFERENT ONES</button>
+      <button class="bt" id="v-home">← HOME</button></div></div>`;
+    $("#v-home").onclick=home;
+    $("#v-new").onclick=()=>load(true);
+    vidWire(c,()=>draw(picks,false));
+  };
+  const load=async force=>{
+    const have=vidPicks(c);
+    if(have&&!force&&!vidStale(c))return draw(have,false);
+    draw(have||vidFallback(c),true);
+    try{draw(await vidFetch(c),false)}
+    catch(e){draw(have||vidFallback(c),false,"Couldn't reach Gemini for new picks, so here are the standard ones. "+(e.message||""))}
+  };
+  load(false);
 }
 
 /* ================= SMART COURSE: Gemini is the brain =================
