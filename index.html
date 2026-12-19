@@ -895,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 12:30";
+const BAMA_VERSION="19 Dec 2026 · 12:40";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1833,21 +1833,23 @@ function shuffleQ(q){if(!q||!Array.isArray(q.o)||q.o.length<2)return q;const a=N
 function sfxStreak(big){
   if(S.settings.sfx===false)return;
   let ac;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=.55;out.connect(ac.destination);
+  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=1.6;
+  // a compressor keeps it clean while it is loud
+  let cmp;try{cmp=ac.createDynamicsCompressor();cmp.threshold.value=-10;cmp.knee.value=8;cmp.ratio.value=5;cmp.attack.value=.003;cmp.release.value=.18;out.connect(cmp);cmp.connect(ac.destination)}catch(e){out.connect(ac.destination)}
   const noise=d=>{const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;return s};
   // whoosh
   {const n=noise(.5),f=ac.createBiquadFilter(),g=ac.createGain();f.type="bandpass";f.Q.value=1.2;f.frequency.setValueAtTime(300,t0);f.frequency.exponentialRampToValueAtTime(2600,t0+.35);
-   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.7,t0+.12);g.gain.exponentialRampToValueAtTime(.001,t0+.45);n.connect(f);f.connect(g);g.connect(out);n.start(t0);n.stop(t0+.5)}
+   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.85,t0+.12);g.gain.exponentialRampToValueAtTime(.001,t0+.45);n.connect(f);f.connect(g);g.connect(out);n.start(t0);n.stop(t0+.5)}
   // zip while the number rolls (starts with the roll at 1.1 s)
   {const o=ac.createOscillator(),g=ac.createGain(),t=t0+1.05;o.type="square";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(880,t+.42);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(out);o.start(t);o.stop(t+.46)}
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(out);o.start(t);o.stop(t+.46)}
   // POW: a punchy thump with a crack of noise
   {const t=t0+1.55,o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.25);
    g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(out);o.start(t);o.stop(t+.32);
-   const n=noise(.12),f=ac.createBiquadFilter(),gn=ac.createGain();f.type="highpass";f.frequency.value=1500;gn.gain.setValueAtTime(.5,t);gn.gain.exponentialRampToValueAtTime(.001,t+.12);n.connect(f);f.connect(gn);gn.connect(out);n.start(t);n.stop(t+.12)}
+   const n=noise(.12),f=ac.createBiquadFilter(),gn=ac.createGain();f.type="highpass";f.frequency.value=1500;gn.gain.setValueAtTime(.65,t);gn.gain.exponentialRampToValueAtTime(.001,t+.12);n.connect(f);f.connect(gn);gn.connect(out);n.start(t);n.stop(t+.12)}
   // ding: a bright two-note chime (three notes for a gold edition)
   (big?[988,1319,1760]:[1319,1760]).forEach((hz,k)=>{const t=t0+1.7+k*.11,o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=hz;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+.62)});
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+.62)});
   setTimeout(()=>{try{ac.close()}catch(e){}},3500);
 }
 
@@ -2957,7 +2959,7 @@ function speakView(c,o){
 ${transcript}
 ${EXPL_RULE(c.explain,c.lang)}\nReturn only JSON: {"corrections":[up to 8 items {"said":"what the learner said","better":"natural ${c.lang} version","why":"one short ${c.explain} reason"}],"good":"one ${c.explain} sentence on what went well","next":"one ${c.explain} sentence on what to work on next"}`);
       const cs=j.corrections||[];fixed=cs;
-      cs.forEach(x=>addCard(c,x.better,`${x.why} (you said: ${x.said})`,{src:"correction",due:today()}));o.fixes(cs);save();
+      o.fixes(cs);save();   // corrections stay as side notes; they are not added to the phrase bank
       $("#fixes").innerHTML=`<h3>Side notes · ${cs.length} fix${cs.length===1?"":"es"}</h3>${cs.map(x=>`<div class="fix"><s class="tl">${esc(x.said)}</s><div class="t tl">${esc(x.better)}</div><div class="small">${esc(x.why)}</div></div>`).join("")||'<div class="small">No real mistakes. Great work!</div>'}<div class="small" style="margin-top:10px"><b>Went well:</b> ${esc(j.good||"")}<br><b>Next:</b> ${esc(j.next||"")}</div><div class="small" style="margin-top:6px">Saved to your phrase bank.</div>`;
     }catch(e){fixed=[];$("#fixes").innerHTML=`<h3>Side notes</h3><p class="err small">Couldn't check the conversation: ${esc(e.message)}</p>`}
     $("#nx").disabled=false;$("#nx").textContent=o.afterLabel;
