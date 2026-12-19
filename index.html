@@ -780,6 +780,33 @@ body{overflow-wrap:break-word}
 @media (max-width:900px){.cp-spread{grid-template-columns:1fr;gap:40px;padding:22px 16px 26px}.cp-head h1{font-size:34px}.sheet .cp-bigwrap{margin-top:18px;padding:0 6px}}
 @media (prefers-reduced-motion:reduce){.cv *,.cv,.cv-pack *{animation:none!important}}
 
+/* ---------- profile ---------- */
+.pf-b{background:none;border:0;padding:0;margin:0;cursor:pointer;line-height:0;flex:none}
+.pf-b svg{display:block;width:40px;height:40px}
+.pf-set{max-width:620px;margin:0 auto;padding-bottom:26px}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px;margin-top:10px}
+.pf-av{background:none;border:4px solid transparent;border-radius:50%;padding:2px;cursor:pointer;line-height:0;display:flex;justify-content:center}
+.pf-av svg{width:100%;height:auto;max-width:72px}
+.pf-av.on{border-color:#111;background:#fff;box-shadow:4px 4px 0 #111}
+.pf-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 22px;background:var(--yel)}
+.pf-face{flex:none;line-height:0}
+.pf-face svg{width:112px;height:112px}
+.pf-week{margin-top:14px}
+.pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px}
+.pf-tile{border:4px solid #111;box-shadow:6px 6px 0 #111;border-radius:12px;padding:12px 10px;text-align:center}
+.pf-tile b{display:block;font-size:40px;line-height:1}
+.pf-tile span{font-size:14px;font-weight:700;letter-spacing:.04em}
+.pf-coll{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px}
+.pf-covers{display:flex;gap:10px;flex:1;min-width:200px;overflow-x:auto;padding:2px}
+.pf-covers .cp-mini{flex:none}
+@media (max-width:760px){
+  .pf-set{padding-bottom:120px}
+  .pf-face svg{width:84px;height:84px}
+  .pf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-tile b{font-size:32px}
+  .pf-b svg{width:34px;height:34px}
+}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -789,6 +816,7 @@ body[data-mode=focus] .top{display:none}
   <nav class="nav" aria-label="Main">
     <button class="bt" data-go="home">HOME</button><button class="bt" data-go="bank">PHRASES</button><button class="bt" data-go="test">TEST YOURSELF</button><button class="bt" data-go="settings">SETTINGS</button>
   </nav>
+  <button class="pf-b" id="pf-b" aria-label="Your profile"></button>
   <button class="bt menu-b" id="menu-b" aria-haspopup="dialog">MENU</button>
 </header>
 <main id="app"></main>
@@ -802,7 +830,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 06:47";
+const BAMA_VERSION="19 Dec 2026 · 06:57";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1820,7 +1848,7 @@ const cTime=c=>Math.max(Number((c&&c.touched)||0),Number((c&&c.made)||0));
 const stable=v=>JSON.stringify(v,(k,x)=>(x&&x.constructor===Object)?Object.fromEntries(Object.keys(x).sort().map(j=>[j,x[j]])):x);
 // one fingerprint of real progress, so this device and Drive can be compared
 const dataFP=d=>{d=d||S;const cs={};for(const [k,c] of Object.entries(d.courses||{}))cs[k]=bare(c);
-  return stable({c:cs,p:(((d.cp||{}).items)||[]).map(i=>(i&&i.i!==undefined)?i.i:i).sort((a,b)=>a-b),g:d.gone||{},n:d.bbNotes||{}})};
+  return stable({c:cs,p:(((d.cp||{}).items)||[]).map(i=>(i&&i.i!==undefined)?i.i:i).sort((a,b)=>a-b),g:d.gone||{},n:d.bbNotes||{},me:d.me||null})};
 // ONE shared store: Drive and this device are merged, never replaced. For each language the copy
 // that was used last wins, catchphrases and written lessons are added together, deletes stay deleted.
 const uniId=(x,y)=>{const m=new Map();for(const i of [...(x||[]),...(y||[])])if(i&&!m.has(i.id))m.set(i.id,i);return [...m.values()]};
@@ -1856,6 +1884,7 @@ async function mergeSnap(x){
   S.cp={...(d.cp||{}),...(S.cp||{}),items:[...seen.values()],lastNew:ln};
   S.cpTr={...(d.cpTr||{}),...(S.cpTr||{})};
   S.bbNotes={...(d.bbNotes||{}),...(S.bbNotes||{})};
+  if(!S.me&&d.me)S.me=d.me;
   if(S.current&&!S.courses[S.current])S.current=Object.keys(S.courses)[0]||null;
   const langs=new Set(Object.values(S.courses).map(c=>c&&c.lang).filter(Boolean)),have=new Set(await idbKeys("lesson|"));
   for(const [k,v] of Object.entries(x.lessons||{})){if(!langs.has(k.split("|")[1])||have.has(k))continue;await idbPut(k,v)}
@@ -1903,7 +1932,9 @@ async function signIn(){
   await gToken("select_account");
   const u=await (await gfetch(`${GAPI}/oauth2/v3/userinfo`)).json();
   S.acct={email:u.email||"",name:u.given_name||u.name||"",pic:u.picture||"",lastSync:0};save0();
-  return syncNow({tap:true,after:"stay"});
+  const r=await syncNow({tap:true,after:"stay"});
+  if(!S.me&&typeof profileSetup==="function")profileSetup({after:home});   // new here: pick a name and a face
+  return r;
 }
 // used by "start over as a brand new app": removes Bama's own file from the hidden app folder
 async function driveWipe(){
@@ -1938,7 +1969,7 @@ function shell(active){
   window.scrollTo(0,0);
 }
 function focusMode(){document.body.dataset.mode="focus";window.scrollTo(0,0)}
-const GO={home:()=>home(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),install:()=>installApp(),mkmap:()=>smartStart(course())};
+const GO={home:()=>home(),profile:()=>profile(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),install:()=>installApp(),mkmap:()=>smartStart(course())};
 function openMenu(){
   const c=course(),names=Object.keys(S.courses);
   const m=document.createElement("div");m.className="menu";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Menu");
@@ -1952,6 +1983,7 @@ function openMenu(){
     <button class="mi" data-m="test"><span>Test yourself</span><span class="d">pick units</span></button>
     <button class="mi" data-m="videos"><span>Videos to watch</span><span class="d">${c?levelOf(c)+" picks":""}</span></button>
     ${c&&c.map?`<button class="mi" data-m="map"><span>Progress · course map</span><span class="d">chapter ${c.map.ch+1} · lesson ${Math.min(c.map.ls+1,7)}</span></button>`:c?`<button class="mi" data-m="mkmap"><span>Make my course map</span><span class="d">new</span></button>`:""}
+    <button class="mi" data-m="profile"><span>Your profile</span><span class="d">${S.me&&S.me.name?esc(S.me.name):"set it up"}</span></button>
     <button class="mi" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
     ${window.__install?`<button class="mi" data-m="install" style="background:#ffd400"><span>Install the app</span><span class="d">on this device</span></button>`:""}
     <button class="mi" data-m="settings"><span>Settings</span></button>
@@ -1976,6 +2008,7 @@ function home(){
   const names=Object.keys(S.courses);
   if(!names.length){theme();return newCourse()}
   if(!S.courses[S.current])S.current=names[0];
+  if(!S.me)return profileSetup({after:home});   // one-time: name, username and a face
   const c=course(),li=langInfo(c.lang),t=topicOf(c),ph=PHASES[t.phase];
   c.bin=c.bin||[];purgeBin(c);
   theme(c.lang);shell("home");
@@ -2031,14 +2064,13 @@ function home(){
     ${others.map((n,i)=>`<button class="iss-c" data-sw="${esc(n)}" style="background:${langInfo(n).col};color:#fff"><span class="cap">ALSO LEARNING</span><span class="ln" style="${natFont(n)}">${esc(langInfo(n).nat)}</span><span class="small">${esc(n)} · ${levelOf(S.courses[n])}</span></button>`).join("")}
     <button class="iss-c dash" id="add"><span class="cap">NEW LANGUAGE</span><span class="nm" style="font-size:32px">+ ADD</span><span class="small">${LANGS.length} languages to choose from</span></button>
   </div>
-  ${collBox()}
   ${videos(c)}
   </div>`;
   syncBadge();
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
   $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
   $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
-  $("#free").onclick=freeTalk;$("#h-coll")&&($("#h-coll").onclick=collection);$("#add").onclick=newCourse;
+  $("#free").onclick=freeTalk;$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
   $$("[data-iss='0']").forEach(b=>b.onclick=()=>$("#start").click());
   [$("#h-map"),$("#h-map2")].forEach(b=>b&&(b.onclick=()=>mapView(c)));
@@ -3153,6 +3185,111 @@ function freeTalk(){
   };
 }
 
+/* ---------- your profile: a comic face, your name and your numbers ---------- */
+const AV_SKIN=["#ffcf9f","#e0a06a","#c57c45","#8d5524","#ffe0bd","#a9693c"];
+const AV_HAIR=["#2b1a12","#6b3b1f","#111","#c2410c","#7b2cff","#00875a","#d62828","#f2b705"];
+const AV_BG=["#ffd400","#00b7ff","#ff2a6d","#00c389","#ff9a3c","#7b2cff"];
+const AV_N=12;
+const niceDate=s=>{const [y,m,d]=String(s||"").split("-").map(Number);return (y&&m)?new Date(y,m-1,d||1).toLocaleDateString([],{day:"numeric",month:"long",year:"numeric"}):"today"};
+// one comic face, drawn from a few bold shapes (no photos, so it works offline)
+function avatarSVG(k,size,plain){
+  k=((k|0)%AV_N+AV_N)%AV_N;
+  const sk=AV_SKIN[k%AV_SKIN.length],hr=AV_HAIR[(k*3)%AV_HAIR.length],g=[];
+  if(!plain)g.push(`<circle cx="0" cy="0" r="46" fill="${AV_BG[k%AV_BG.length]}" stroke="#111" stroke-width="5"/>`);
+  g.push(k%3===0?`<rect x="-26" y="-28" width="52" height="56" rx="20" fill="${sk}" stroke="#111" stroke-width="4"/>`
+       :k%3===1?`<circle cx="0" cy="0" r="27" fill="${sk}" stroke="#111" stroke-width="4"/>`
+               :`<ellipse cx="0" cy="0" rx="25" ry="29" fill="${sk}" stroke="#111" stroke-width="4"/>`);
+  g.push(k%4===0?`<path d="M-28 -8c0-22 56-22 56 0c-6-10-18-14-28-14s-22 4-28 14z" fill="${hr}" stroke="#111" stroke-width="4"/>`
+       :k%4===1?`<path d="M-29 -4c-4-26 62-26 58 0c2-16-10-26-29-26s-31 10-29 26z" fill="${hr}" stroke="#111" stroke-width="4"/><path d="M-29 -4c-6 12-4 24 0 30c-8-10-8-22 0-30zM29 -4c6 12 4 24 0 30c8-10 8-22 0-30z" fill="${hr}" stroke="#111" stroke-width="4"/>`
+       :k%4===2?`<path d="M-27 -10c2-20 52-20 54 0l-6 2c-6-8-36-8-42 0z" fill="${hr}" stroke="#111" stroke-width="4"/><circle cx="0" cy="-30" r="9" fill="${hr}" stroke="#111" stroke-width="4"/>`
+               :`<path d="M-28 -6c-2-24 58-24 56 0c-4-8-10-12-16-10c-6-8-20-8-26 0c-6-2-12 2-14 10z" fill="${hr}" stroke="#111" stroke-width="4"/>`);
+  if(k%5===1)g.push('<circle cx="-14" cy="-3" r="4.5" fill="#111"/><circle cx="14" cy="-3" r="4.5" fill="#111"/><rect x="-24" y="-10" width="20" height="14" rx="4" fill="none" stroke="#111" stroke-width="3.5"/><rect x="4" y="-10" width="20" height="14" rx="4" fill="none" stroke="#111" stroke-width="3.5"/><path d="M-4 -4h8" stroke="#111" stroke-width="3.5"/>');
+  else g.push('<circle cx="-11" cy="-4" r="4.5" fill="#111"/><circle cx="11" cy="-4" r="4.5" fill="#111"/>');
+  g.push(k%2===0?'<path d="M-10 12q10 9 20 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>'
+                :'<path d="M-9 13q9 6 18-1" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>');
+  if(k%7===3)g.push('<path d="M-30 -22c-10-6-6-18 4-16M30 -22c10-6 6-18-4-16" stroke="#111" stroke-width="4" fill="none"/><rect x="-40" y="-20" width="12" height="22" rx="5" fill="#111"/><rect x="28" y="-20" width="12" height="22" rx="5" fill="#111"/>');
+  if(k%6===4)g.push('<path d="M-30 -18h60l-4-12h-52z" fill="#d62828" stroke="#111" stroke-width="4"/>');
+  return `<svg viewBox="-54 -54 108 108" width="${size}" height="${size}" aria-hidden="true" focusable="false">${g.join("")}</svg>`;
+}
+const meAv=()=>(S.me&&S.me.av!=null)?S.me.av:0;
+const meName=()=>(S.me&&S.me.name)||"You";
+const meUser=()=>(S.me&&S.me.user)?"@"+S.me.user:"";
+// the little face in the top bar, on every screen
+function paintAvatar(){
+  const b=$("#pf-b");if(!b)return;
+  b.innerHTML=avatarSVG(meAv(),40);
+  b.setAttribute("aria-label",S.me?`Your profile, ${meName()}`:"Make your profile");
+  b.onclick=()=>S.me?profile():profileSetup({after:profile});
+}
+const cleanUser=s=>(s||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9._-]/g,"").slice(0,20).toLowerCase();
+/* ---------- make your profile ---------- */
+function profileSetup(o={}){
+  stopAll();const c=course();theme(c?c.lang:undefined);shell("profile");
+  const me=S.me||{};let pick=me.av!=null?me.av:Math.floor(Math.random()*AV_N);
+  const first=!S.me;
+  app.innerHTML=`<div class="wrap"><section class="pn pad pf-set">
+    <h1 class="cap" style="font-size:clamp(40px,6vw,62px);line-height:.95;margin:0">${first?"WHO ARE YOU?":"EDIT YOUR PROFILE"}</h1>
+    ${S.acct?`<p class="small mute" style="margin:6px 0 0">Signed in as ${esc(S.acct.email||"")}</p>`:`<p class="small mute" style="margin:6px 0 0">This stays on your device. Sign in with Google later and it travels with you.</p>`}
+    <label class="l" for="pf-n">Name</label><input id="pf-n" maxlength="24" placeholder="Your name" value="${esc(me.name||(S.acct&&S.acct.name)||"")}">
+    <label class="l" for="pf-u">Username</label><input id="pf-u" maxlength="20" placeholder="yourname" value="${esc(me.user||"")}">
+    <p class="small mute" style="margin:4px 0 0">Shown as @yourname on your profile.</p>
+    <div class="cap" style="font-size:24px;margin-top:18px">PICK YOUR FACE</div>
+    <div class="pf-grid">${Array.from({length:AV_N},(_,k)=>`<button class="pf-av${k===pick?" on":""}" data-av="${k}" aria-pressed="${k===pick}" aria-label="Face ${k+1}">${avatarSVG(k,64)}</button>`).join("")}</div>
+    <p class="err" id="pf-err" role="alert" style="margin-top:8px"></p>
+    <div class="pin-b" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+      <button class="bt y big" id="pf-go">THAT'S ME →</button>
+      ${first?`<button class="lnk" id="pf-skip">Skip for now</button>`:`<button class="bt" id="pf-back">← BACK</button>`}
+    </div></section></div>`;
+  $$("[data-av]").forEach(b=>b.onclick=()=>{pick=Number(b.dataset.av);
+    $$("[data-av]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)})});
+  const keep=()=>{
+    const n=$("#pf-n").value.trim(),u=cleanUser($("#pf-u").value);
+    if(!n){$("#pf-err").textContent="Please put in a name, or tap Skip for now.";$("#pf-n").focus();return}
+    S.me={name:n.slice(0,24),user:u,av:pick,made:(S.me&&S.me.made)||today()};
+    save();paintAvatar();(o.after||home)();
+  };
+  $("#pf-go").onclick=keep;
+  if($("#pf-skip"))$("#pf-skip").onclick=()=>{S.me={name:"",user:"",av:pick,made:today()};save();paintAvatar();(o.after||home)()};
+  if($("#pf-back"))$("#pf-back").onclick=()=>profile();
+}
+/* ---------- your page ---------- */
+function weekDone(c){const t=today(),[y,m,d]=t.split("-").map(Number),dow=(new Date(y,m-1,d).getDay()+6)%7,mon=addDays(t,-dow);
+  return (c&&c.days||[]).filter(x=>x>=mon&&x<=t).length}
+function profile(){
+  if(!S.me)return profileSetup({after:profile});
+  stopAll();const c=course();theme(c?c.lang:undefined);shell("profile");
+  const cps=collectedCount(),items=(S.cp.items||[]).slice().reverse().slice(0,6);
+  const allLes=Object.values(S.courses||{}).reduce((a,x)=>a+(x.sessions||0),0);
+  const langs=Object.keys(S.courses||{}).length;
+  const tiles=[[c?(c.bank||[]).length:0,"WORDS LEARNED","#ffd400"],[Math.round(c?(c.minutesSpoken||0):0),"MINUTES SPOKEN","#00b7ff"],
+    [c?liveStreak(c):0,"DAY STREAK","#ff2a6d"],[c?(c.sessions||0):0,"LESSONS DONE","#00c389"],
+    [cps,"CATCHPHRASES","#ff9a3c"],[c&&c.map?`${c.map.ch+1}/${(c.map.chapters||[]).length}`:"—","CHAPTER","#c9a7ff"]];
+  app.innerHTML=`<div class="wrap">
+  <section class="pn pf-head">
+    <div class="pf-face">${avatarSVG(meAv(),112)}</div>
+    <div style="flex:1;min-width:200px">
+      <h1 class="cap" style="font-size:clamp(34px,4.6vw,48px);line-height:.95;margin:0">${esc(meName()||"YOU")}</h1>
+      <p style="margin:4px 0 0;font-size:17px">${meUser()?esc(meUser())+" · ":""}${c?`learning ${esc(c.lang)} · level ${esc(levelOf(c))}`:"no language yet"}</p>
+      <p class="small mute" style="margin:4px 0 0">With Bama since ${esc(niceDate((S.me&&S.me.made)||today()))}${langs>1?` · ${langs} languages · ${allLes} lessons in all`:""}</p>
+    </div>
+    <button class="bt" id="pf-edit">EDIT →</button>
+  </section>
+  <section class="pn pad pf-week">
+    <div class="sec-h" style="margin:0 0 8px"><h2 style="font-size:22px">This week</h2><span class="small">${weekDone(c)} lesson${weekDone(c)===1?"":"s"}</span></div>
+    ${c?weekPanels(c,38):""}
+  </section>
+  <div class="pf-tiles">${tiles.map(([n,l,col])=>`<div class="pf-tile" style="background:${col}"><b class="cap">${esc(String(n))}</b><span>${l}</span></div>`).join("")}</div>
+  <div class="sec-h"><h2>My collection</h2><span class="small">${cps} of ${CATCH_TOTAL} catchphrases</span></div>
+  <div class="pn pf-coll">
+    ${items.length?`<div class="pf-covers">${items.map(it=>`<div class="cp-mini">${cpCover(it.i%CATCH.length,{gold:it.gold,day:it.gold?Object.keys(GOLD_DAYS).find(d=>GOLD_DAYS[d]===it.i):it.i+1})}</div>`).join("")}</div>`
+      :`<p style="margin:0;flex:1;min-width:200px">No catchphrases yet. Finish a lesson and your first one is yours.</p>`}
+    <button class="bt b" id="pf-coll">SEE THE WALL →</button>
+  </div></div>`;
+  paintAvatar();
+  $("#pf-edit").onclick=()=>profileSetup({after:profile});
+  $("#pf-coll").onclick=collection;
+}
+
 /* ================= SMART COURSE: Gemini is the brain =================
    About you → Level test (questions + a short talk) → Gemini writes your course map */
 
@@ -3805,7 +3942,7 @@ function installApp(){const e=window.__install;
   if(!e){if(matchMedia("(display-mode: standalone)").matches)return toast("You're already in the Bama app");return toast("Use your browser menu: Install app / Add to Home Screen")}
   e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==="accepted")instWatch()}).finally(()=>{window.__install=null})}
 home();
-
+try{paintAvatar()}catch(e){}
 
 }
 </script>
