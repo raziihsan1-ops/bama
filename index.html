@@ -858,6 +858,8 @@ body{overflow-wrap:break-word}
   .cp-spread .cv-who{display:none}
   .cp-spread .cv-new{transform:scale(.72) rotate(-14deg);transform-origin:top left}
 }
+.th.shot{background-size:cover;background-position:center}
+.th.shot .tg{background:rgba(0,0,0,.72);color:#fff}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -882,7 +884,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 11:27";
+const BAMA_VERSION="19 Dec 2026 · 11:37";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1213,7 +1215,8 @@ if(!S)S={settings:{apiKey:"",textModel:"",liveModel:"",slow:true},courses:{},cur
 S.cp=S.cp||{items:[],lastNew:null};          // catchphrase collection
 S.cpTr=S.cpTr||{};                            // catchphrase translations cache
 // save0 writes without counting as a change; save marks a change (for Google Drive sync)
-const save0=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let WIPING=false;   // once a wipe starts, nothing may write to storage again
+const save0=()=>{if(WIPING)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // Bama's models: lessons are written by Gemini 3.1 Flash-Lite, and the tutor and every spoken phrase are Gemini 4 Live
 if(S.settings&&S.settings.modelsV!==2){S.settings.textModel=TEXT_MODEL;S.settings.liveModel=LIVE_MODEL;S.settings.ttsModel="";S.settings.modelsV=2}
 if(S.settings&&S.settings.modelsV===2)save0();
@@ -2387,20 +2390,27 @@ function settings(first,setSec){
       sheet("Start over as a brand new app?",`<p style="margin:0 0 12px">This cannot be undone. Everything on this device goes: your Gemini key, every language, course maps, saved phrases, written lessons, voice clips, catchphrases, your profile${signed?" and your Google sign-in":""}.</p>
         ${signed?`<p style="margin:0 0 12px">You are signed in as <b>${who}</b>. Your progress is also saved in your Google Drive. Do you want that copy deleted too?</p>`:""}
         <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="bt" id="w-dev" style="text-align:left">WIPE THIS DEVICE ONLY<br><span class="small" style="font-family:inherit;text-transform:none">${signed?"Signing in again brings your progress back from Drive.":"There is no Drive copy to keep."}</span></button>
-          ${signed?`<button class="bt r" id="w-all" style="text-align:left">WIPE THIS DEVICE AND GOOGLE DRIVE<br><span class="small" style="font-family:inherit;text-transform:none">Nothing comes back. A truly fresh start.</span></button>`:""}
+          ${signed?`<button class="bt r" id="w-all" style="text-align:left">WIPE EVERYTHING, HERE AND IN DRIVE<br><span class="small" style="font-family:inherit;text-transform:none">A true fresh start: nothing comes back, on any device.</span></button>`:""}
+          <button class="bt" id="w-dev" style="text-align:left">WIPE THIS DEVICE ONLY<br><span class="small" style="font-family:inherit;text-transform:none">${signed?"Your Drive copy stays, so signing in brings it all back.":"There is no Drive copy to keep."}</span></button>
         </div>`);
       const go=async drive=>{
         $(".sheet")&&$(".sheet").remove();
         $("#t-msg").innerHTML=`<span>Wiping\u2026</span>`;
+        WIPING=true;                                   // from here on nothing writes anything back
+        try{for(let i=1;i<9999;i++)clearTimeout(i),clearInterval(i)}catch(e){}
         try{if(drive&&typeof driveWipe==="function")await driveWipe()}catch(e){}
         try{if(typeof signOut==="function")signOut()}catch(e){}
-        try{localStorage.clear();sessionStorage.clear()}catch(e){}
-        try{if(indexedDB.databases){for(const d of await indexedDB.databases())if(d&&d.name)indexedDB.deleteDatabase(d.name)}
-            else indexedDB.deleteDatabase("speakdaily-audio")}catch(e){}
         try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
         try{if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}
-        setTimeout(()=>location.replace(location.pathname+"?fresh="+Date.now()),400);
+        // every database, gone and waited for
+        try{
+          const names=indexedDB.databases?(await indexedDB.databases()).map(d=>d&&d.name).filter(Boolean):["speakdaily-audio"];
+          await Promise.all(names.map(n=>new Promise(res=>{const q=indexedDB.deleteDatabase(n);
+            q.onsuccess=q.onerror=q.onblocked=()=>res(1);setTimeout(()=>res(1),2500)})));
+        }catch(e){}
+        try{localStorage.clear();sessionStorage.clear()}catch(e){}
+        setTimeout(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}
+          location.replace(location.pathname+"?fresh="+Date.now())},250);
       };
       $("#w-dev")&&($("#w-dev").onclick=()=>go(false));
       $("#w-all")&&($("#w-all").onclick=()=>go(true));
@@ -2518,7 +2528,7 @@ Write the NEXT episode: it continues from the last one (mention or follow on fro
 }
 /* today's lesson from Bama's backbone: the shared route + this language's notes */
 function bbBrief(c,ls,ch){
-  const L=c.lang,n=bbNotes(c)||{},notes=n.grammar?`NOTES FOR ${L} (from a language expert; follow them):
+  const L=c.lang,E=c.explain,n=bbNotes(c)||{},notes=n.grammar?`NOTES FOR ${L} (from a language expert; follow them):
 - Writing: ${n.script}
 - Grammar to watch: ${n.grammar}
 - Polite forms: ${n.polite}
@@ -3428,7 +3438,8 @@ function profile(){
 }
 
 /* ---------- things to watch: learner stuff at the start, what natives really watch later ---------- */
-const VID_DAYS=21;                       // how long a set of picks lasts before Bama looks again
+const VID_DAYS=21;
+const VID_YT={off:false};                       // how long a set of picks lasts before Bama looks again
 const vidKey=c=>c.lang+"|"+levelOf(c);
 const vidSeen=()=>(S.vidSeen=S.vidSeen||{});
 const vidTag=(c,n)=>c.lang+"|"+String(n||"").toLowerCase();
@@ -3440,6 +3451,18 @@ const VID_LEVEL={
   C1:"Full native content at normal speed, including fast, slangy and specialised things: debate, stand-up, long interviews, documentaries.",
   C2:"Full native content at normal speed, including fast, slangy and specialised things: debate, stand-up, long interviews, documentaries."};
 const vidWhat=lv=>lv==="A1"?"short, slow and fun":lv==="A2"?"real life, clearly spoken":lv==="B1"?"what people there really watch":"full speed, no hand-holding";
+// Gemini says what to watch; YouTube says which video that is, so the link always opens a real one
+const YT="https://www.googleapis.com/youtube/v3/search";
+async function ytFind(q){
+  const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(S.settings.apiKey)}`;
+  const r=await fetchT(u,{},15000,"YouTube");
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error((j.error&&j.error.message)||"YouTube search failed");e.code=r.status;throw e}
+  const it=(j.items||[])[0];if(!it||!it.id||!it.id.videoId)return null;
+  const s=it.snippet||{};
+  return {id:it.id.videoId,title:s.title||"",channel:s.channelTitle||"",
+          thumb:((s.thumbnails||{}).medium||(s.thumbnails||{}).default||{}).url||""};
+}
 // ask Gemini for real channels and shows, for this language and this level
 async function vidFetch(c){
   const L=c.lang,E=c.explain,lv=levelOf(c),p=profileOf(c);
@@ -3459,8 +3482,16 @@ Rules:
 - It must be in ${L}, made by and for ${L} speakers. Not dubbed, not a learning channel${lv==="A1"||lv==="A2"?" unless the level above asks for one":""}.
 - Six different videos from six different channels. Do not give six of the same sort.
 - Nothing with adult content, and nothing frightening for a beginner.`);
-  const picks=(j.picks||[]).filter(x=>x&&x.name&&x.q).slice(0,6);
+  let picks=(j.picks||[]).filter(x=>x&&x.name&&x.q).slice(0,6);
   if(!picks.length)throw new Error("no picks");
+  // turn each one into an actual video on YouTube
+  VID_YT.off=false;
+  const found=await Promise.all(picks.map(async x=>{
+    try{const r=await ytFind(`${x.name} ${x.channel||""}`.trim()||x.q);
+      return r?{...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb}:x}
+    catch(e){if(e.code===403||e.code===400)VID_YT.off=true;return x}
+  }));
+  picks=found;
   S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
   return picks;
 }
@@ -3476,9 +3507,9 @@ function vidCards(c,picks,page){
   return `<div class="vids">${picks.map((v,i)=>{
     const tag=vidTag(c,v.name),m=vidSeen()[tag]||{};
     return `<div class="vid${m.w?" done":""}">
-      <a class="vid-go" href="https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}" target="_blank" rel="noopener" data-w="${esc(tag)}">
-        <div class="th dots" style="background-color:${VID_COLORS[i%VID_COLORS.length]}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
-          <span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span><span class="pl">${ICN.play(18)}</span>
+      <a class="vid-go" href="${v.id?`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(v.q)}`}" target="_blank" rel="noopener" data-w="${esc(tag)}">
+        <div class="th dots${v.thumb?" shot":""}" style="background-color:${VID_COLORS[i%VID_COLORS.length]}${v.thumb?`;background-image:url('${esc(v.thumb)}')`:""}"><span class="tg">${esc(String(v.kind||"WATCH").toUpperCase()).slice(0,14)}</span>
+          ${v.thumb?"":`<span class="wd">${VID_WORDS[String(v.kind||"").toUpperCase()]||"WATCH!"}</span>`}<span class="pl">${ICN.play(18)}</span>
           ${m.w?`<span class="vdone">SEEN</span>`:""}</div>
         <div class="vt">${esc(v.name)}</div>
         <div class="vch">${v.channel?esc(v.channel):esc(String(v.kind||"").toLowerCase())}</div>
@@ -3512,6 +3543,7 @@ function videosPage(){
       :`Real ${esc(c.lang)} channels and shows, the kind people there watch for fun. Nothing made for learners.`}</p>
     ${err?`<p class="err">${esc(err)}</p>`:""}
     ${busy?`<div class="pn pad"><div class="cap" style="font-size:28px">LOOKING FOR TONIGHT'S WATCH…</div><div class="meter" style="margin-top:10px"><i class="indet"></i></div></div>`:vidCards(c,picks,true)}
+    ${VID_YT.off?`<p class="small mute" style="margin:10px 0 0">These open a YouTube search rather than the video itself. To get exact videos, switch on <b>YouTube Data API v3</b> for your key in the Google Cloud console.</p>`:""}
     <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
       <button class="bt y" id="v-new" ${busy?"disabled":""}>GIVE ME DIFFERENT ONES</button>
       <button class="bt" id="v-home">← HOME</button></div></div>`;
