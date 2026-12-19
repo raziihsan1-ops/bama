@@ -820,6 +820,10 @@ body{overflow-wrap:break-word}
 
 .vch{font:400 15px Bangers,Impact,sans-serif;letter-spacing:.05em;color:#555;margin-top:1px}
 
+/* plain facts, never mistaken for buttons */
+.facts{display:flex;gap:0;flex-wrap:wrap;font:700 16px 'Comic Neue',sans-serif;color:#444;justify-content:center;margin:2px 0 6px}
+.facts span:not(:last-child)::after{content:"·";margin:0 10px;color:#aaa}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -843,7 +847,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 07:56";
+const BAMA_VERSION="19 Dec 2026 · 08:34";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1671,7 +1675,7 @@ function learnedWords(c){
   return {today,weak:weak.slice(0,15),all:out};
 }
 // one hard rule, used in every prompt: nothing is ever explained in English unless that is the chosen language
-const EXPL_RULE=(E,L)=>`EXPLANATION LANGUAGE: ${E}. Every word you produce that is not ${L} itself must be written in ${E}: instructions, meanings, titles, tips, corrections, praise, reasons and questions. Never explain in English unless ${E} is English, even if the material you are given is in English. Translate it into ${E} instead.`;
+const EXPL_RULE=(E,L)=>`EXPLANATION LANGUAGE: ${E}. Every word you produce that is not ${L} itself must be written in ${E}: instructions, meanings, titles, tips, corrections, praise, reasons and questions. Material you are given may be in English; put it into ${E} rather than copying it.${/^\s*english/i.test(E)?"":" Never fall back to English."}`;
 function tutorPrompt(c,topic,scenario,role,goals,checkIn){
   const t=topicOf(c),ph=PHASES[t.phase],L=c.lang,E=c.explain,W=learnedWords(c);
   const support=t.phase===0?`The learner is a beginner: give a lot of ${E} support, say each ${L} sentence slowly, and invite them to repeat key phrases.`:t.phase===1?`Use mostly simple ${L} with brief ${E} help when they are stuck.`:`Speak only ${L} except for corrections; use natural everyday speed and expressions.`;
@@ -2157,9 +2161,9 @@ function newCourse(){
 function acctBox(first){
   const el=$("#acct");if(!el)return;const a=S.acct;
   if(!a){
-    el.innerHTML=`<p class="small" style="margin:4px 0 12px">${first?"Sign in to bring your progress from your other phone or laptop.":"Sign in and Bama saves your progress to your own Google Drive, so you can carry on from any phone or laptop, and never lose it."}</p>
+    el.innerHTML=`<p class="small" style="margin:4px 0 12px">${first?"Sign in to bring your progress from your other phone or laptop.":"Your progress, your key and your settings stay in step on every device."}</p>
       <button class="bt y" id="ac-in">SIGN IN WITH GOOGLE</button>
-      <p class="small mute" style="margin:12px 0 0">Bama keeps one private file in a hidden Bama folder in your Drive. It can't see your other files. Your Gemini key is never saved there.</p><p class="err" id="ac-err" role="alert"></p>`;
+      <p class="small mute" style="margin:12px 0 0">One private file in a hidden Bama folder. Bama can't see your other files.</p><p class="err" id="ac-err" role="alert"></p>`;
     $("#ac-in").onclick=async()=>{$("#ac-err").textContent="";$("#ac-in").disabled=true;$("#ac-in").textContent="SIGNING IN…";
       try{const r=await signIn();if(r==="pulled"){if(!S.settings.apiKey)return acctBox(first);stopAll();home();toast("Welcome back! Your progress is here from Google Drive.");return}acctBox(first)}
       catch(e){$("#ac-err").textContent=e.message;$("#ac-in").disabled=false;$("#ac-in").textContent="SIGN IN WITH GOOGLE"}};
@@ -2189,48 +2193,48 @@ function settings(first,setSec){
   <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
     <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
-    <p class="small mute" style="margin-top:6px">${S.acct?"Kept in your own hidden Google Drive folder, so your other devices pick it up by themselves.":"Saved in this browser. Sign in with Google and it follows you to your other devices."}</p>
+    <p class="small mute" style="margin-top:6px">${S.acct?"Travels to your other devices.":"Sign in with Google and it follows you."}</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
     <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
     <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||TEXT_MODEL)}</option></select>
     <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||LIVE_MODEL)}</option></select>
-    <p class="small mute" style="margin-top:6px">Tutor won't connect? Pick another voice model here: free access varies by model.</p></${first?"details":"div"}></section>
+    <p class="small mute" style="margin-top:6px"></p></${first?"details":"div"}></section>
   <section class="pn pad set-sec" data-sec="sound" style="margin-top:22px">${back}<${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): VOICE &amp; SOUND</summary>':""}
     <h2 style="font-size:24px">Sound check</h2>
-    <p class="small" style="margin:4px 0 8px">Can't hear anything? Tap this and listen: it plays 3 test sounds and shows what your device allows.</p>
+    <p class="small" style="margin:4px 0 8px">No sound? Play three test sounds.</p>
     <button class="bt y" id="s-snd">TEST SOUND</button><div id="s-sndout" class="sc-out" role="status" aria-live="polite"></div>
     <h2 style="font-size:24px;margin-top:22px">Pronunciation</h2>
     <div class="diff" role="radiogroup" aria-label="Pronunciation voice" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button role="radio" data-vo="gemini" aria-checked="${st.voice!=="device"}"><span class="cap">GEMINI VOICE</span>Natural native pronunciation in every language. Each phrase loads once, then plays instantly.</button>
-      <button role="radio" data-vo="device" aria-checked="${st.voice==="device"}"><span class="cap">THIS DEVICE'S VOICE</span>Instant and works offline, but sounds poor for some languages.</button></div>
+      <button role="radio" data-vo="gemini" aria-checked="${st.voice!=="device"}"><span class="cap">GEMINI VOICE</span>Native pronunciation, every language.</button>
+      <button role="radio" data-vo="device" aria-checked="${st.voice==="device"}"><span class="cap">THIS DEVICE'S VOICE</span>Offline, but rougher.</button></div>
     <label class="l" for="s-tts">Gemini pronunciation model</label><select id="s-tts"><option value="${esc(st.ttsModel||"")}">${esc(st.ttsModel||"Use the voice tutor model")}</option></select>
     <label class="ck" style="margin-top:14px"><input type="checkbox" id="s-slow" ${st.slow?"checked":""}> Read phrases a little slower</label>
     <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-sfx" ${st.sfx!==false?"checked":""}> Sound effects on the streak screen</label>
     <label class="ck" style="margin-top:10px"><input type="checkbox" id="s-l3" ${st.listen3!==false?"checked":""}> Hear each new phrase 3 times before moving on</label></${first?"details":"div"}></section>
   <div class="pin-b set-save"><button class="bt r big" id="s-save" style="margin-top:18px">SAVE AND GO →</button></div>
   ${first?"":`<section class="pn pad set-sec" data-sec="look" style="margin-top:22px">${back}<h2 style="font-size:26px">Look</h2>
-    <p class="small" style="margin-top:6px">Full colour, or black &amp; white like the first comics.</p>
+    
     <div class="diff" role="radiogroup" aria-label="Look" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button role="radio" data-look="color" aria-checked="${!st.bw}"><span class="cap">COLOUR</span>Every language in its own colour.</button>
-      <button role="radio" data-look="bw" aria-checked="${!!st.bw}"><span class="cap">BLACK &amp; WHITE</span>Ink on paper, halftone dots.</button></div></section>
+      <button role="radio" data-look="color" aria-checked="${!st.bw}"><span class="cap">COLOUR</span>A colour per language.</button>
+      <button role="radio" data-look="bw" aria-checked="${!!st.bw}"><span class="cap">BLACK &amp; WHITE</span>Ink on paper.</button></div></section>
   ${c?`<section class="pn pad set-sec" data-sec="about" style="margin-top:22px">${back}<h2 style="font-size:26px">About you</h2>
-    <p class="small" style="margin-top:6px">Why you're learning ${esc(c.lang)}, your interests and your time. Gemini uses them for your stories, chats and plan.</p>
+    <p class="small" style="margin-top:6px">What Bama uses for your stories, chats and plan.</p>
     <button class="bt y" id="s-about" style="margin-top:12px">EDIT ABOUT YOU →</button></section>`:""}
-  <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<h2 style="font-size:26px">Microphone help</h2><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></section>
-  <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small" style="margin-top:2px">Bama version: <b>${esc(BAMA_VERSION)}</b></p><p class="small mute" style="margin-top:6px">Download your progress, or restore it from a backup file. Your key is never included.</p>
+  <section class="pn pad set-sec" data-sec="mic" style="margin-top:22px">${back}<details><summary class="cap" style="font-size:22px;cursor:pointer">MICROPHONE HELP</summary><p class="small" style="margin-top:6px">The tutor can't hear you? Allow the microphone for Bama. <b>Android:</b> Settings → Apps → Chrome (or Bama) → Permissions → Microphone → Allow. <b>iPhone:</b> Settings → Apps → Safari → Microphone → Allow. <b>Laptop:</b> click the icon left of the address bar and allow the microphone. Then reopen Bama.</p></details></section>
+  <section class="pn pad set-sec" data-sec="backup" style="margin-top:22px">${back}<h2 style="font-size:26px">Backup</h2><p class="small" style="margin-top:2px">Bama version: <b>${esc(BAMA_VERSION)}</b></p><p class="small mute" style="margin-top:6px">A copy of your progress as a file.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt" id="s-exp">DOWNLOAD BACKUP</button><label class="small">Restore: <input type="file" id="s-imp" accept=".json"></label></div></section>
   <section class="pn pad set-sec" data-sec="testing" style="margin-top:22px">${back}<h2 style="font-size:26px">Testing tools</h2>
-    <p class="small" style="margin-top:6px"><b>Reset for testing:</b> every language goes back to lesson 1, day 1, with no streak, no catchphrases and an empty phrase bank. Your course map, level and the lessons Bama already wrote are kept, so they open straight away without writing new ones.</p>
+    <p class="small" style="margin-top:6px"><b>Reset for testing:</b> back to day 1. Your course map and the lessons already written are kept.</p>
     <button class="bt" id="t-reset" style="margin-top:10px">RESET EVERYTHING FOR TESTING</button>
-    <p class="small" style="margin-top:16px"><b>Skip to tomorrow:</b> the app acts as if a day has passed, so you can test streaks, catchphrases and reviews without waiting. Tap it again for another day, or twice to break a streak.</p>
+    <p class="small" style="margin-top:16px"><b>Skip to tomorrow:</b> acts as if a day has passed. Tap again for another.</p>
     <button class="bt y" id="t-day" style="margin-top:10px">SKIP TO TOMORROW</button>
-    <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything on this device \u2014 your key, languages, course maps, phrases, lessons, voice clips, catchphrases, your profile and your Google sign-in \u2014 then reloads Bama as if you had just installed it. You choose whether the copy in Google Drive goes too.</p>
+    <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything here and reloads. You choose whether the Google Drive copy goes too.</p>
     <button class="bt r" id="t-wipe" style="margin-top:10px">WIPE THIS DEVICE \u2014 LIKE A FRESH INSTALL</button>
     <p id="t-msg" class="small" role="status" style="margin-top:10px"></p></section>
   <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
-    <p class="small" style="margin-top:8px"><b>Start from the beginning:</b> your progress, streak, story and course map are cleared, so you can redo the level test and get a new plan. Your phrase bank, bin, catchphrase collection and "about you" answers stay.</p>
+    <p class="small" style="margin-top:8px"><b>Start again:</b> clears progress and the map. Your phrases and catchphrases stay.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" data-rs="${esc(n)}">START ${esc(n.toUpperCase())} AGAIN</button>`).join("")}</div>
-    <p class="small" style="margin-top:14px"><b>Delete a course:</b> everything for that language is removed, phrase bank included.</p>
+    <p class="small" style="margin-top:14px"><b>Delete:</b> removes the language and its phrases.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${Object.keys(S.courses).map(n=>`<button class="bt" style="color:#b01818" data-del="${esc(n)}">DELETE ${esc(n.toUpperCase())}</button>`).join("")||'<span class="small mute">No courses yet.</span>'}</div><p id="s-confirm" class="err" style="margin-top:8px"></p></section>`}
   </div>`;
   // phone: settings is a list; each section opens on its own screen
@@ -3739,21 +3743,18 @@ function chapterTest(c){
     <section class="big dots" style="justify-content:center;gap:16px">
       <div class="kick">${T.level?`Level ${T.lv} · all ${T.chapters.length} chapter${T.chapters.length===1?"":"s"} passed`:`Chapter ${m.ch+1} · ${esc(ch.title||"")} · all ${(ch.lessons||[]).length||CH_LEN} lessons done`}</div>
       <h1 class="cap" style="font-size:clamp(40px,5vw,66px);line-height:1;margin:0">${T.level?`YOU'VE REACHED THE END OF ${T.lv}! ONE LAST TEST.`:"TIME FOR YOUR CHAPTER TEST!"}</h1>
-      <ol style="font-size:19px;line-height:1.6;margin:0;padding-left:24px">
-        <li><b>${T.n} questions</b> on ${T.level?"everything in "+T.lv:"this chapter"}: listening, meanings, filling gaps, good replies.</li>
-        <li><b>A 3-minute chat</b> with your tutor, using what you learned.</li></ol>
-      <p style="font-size:18px;margin:0">Pass with <b>${PASS}%</b>. Try as often as you like. ${T.level?`When you pass, <b>${T.lv} is officially done</b> and it goes on your map.`:"When you pass, Bama looks at how you did and <b>tunes your next chapter</b>."}</p>
+      <div class="facts"><span>${T.n} questions</span><span>3-minute chat</span><span>Pass ${PASS}%</span><span>Retry any time</span></div>
       ${tries.length?`<div class="small">Earlier tries: ${tries.map(t=>`<b>${t.score}%</b>`).join(" · ")}</div>`:""}
-      <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="bt y big" id="ct-go">START THE TEST →</button><button class="bt big" id="ct-rev">REVIEW FIRST</button></div>
+      <button class="lnk" id="ct-rev">Review this chapter first</button>
       <p class="err" id="ct-err" role="alert"></p>
     </section>
     <aside class="side lap-only"><div class="sd"><h3>${T.level?"What it covers":"This chapter"}</h3><ol class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.55">${(T.level?T.chapters:(ch.lessons||[]).map(x=>x.t)).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-      <div class="sd" style="background:#ffd400"><p class="small" style="margin:0">${T.level?"Your next chapter is waiting right after it.":"The next chapter unlocks when you pass."} Review and free talk stay open.</p></div></aside>`,
+</aside>`,
     {right:"Pass with "+PASS+"%",back:"← HOME",next:"START THE TEST →",onExit:home,onBack:home});
-  const go=async()=>{$("#ct-go").disabled=$("#nx").disabled=true;$("#ct-go").textContent="WRITING YOUR TEST…";$("#ct-err").textContent="";
+  const go=async()=>{$("#nx").disabled=true;$("#nx").textContent="WRITING YOUR TEST…";$("#ct-err").textContent="";
     try{const qs=await makeChapterTest(c);ctRun(c,qs)}
-    catch(e){$("#ct-go").disabled=$("#nx").disabled=false;$("#ct-go").textContent="START THE TEST →";$("#ct-err").textContent="Couldn't write the test: "+e.message}};
-  $("#ct-go").onclick=go;$("#nx").onclick=go;
+    catch(e){$("#nx").disabled=false;$("#nx").textContent="START THE TEST →";$("#ct-err").textContent="Couldn't write the test: "+e.message}};
+  $("#nx").onclick=go;
   $("#ct-rev").onclick=()=>{bankView()};
 }
 async function makeChapterTest(c){
@@ -3981,7 +3982,7 @@ function mapView(c,o={}){
   if(m.chapters[m.ch]?.rough&&!m.planning)planNextChapter(c).then(()=>{if(view&&$("#map-page"))mapView(c,o)});
   const ch=m.chapters[m.ch]||{},ls=ch.lessons||[],nowI=m.ls;
   const lessonRow=(x,i)=>{const cls=i<nowI?"done":i===nowI&&!m.testDue?"now":"",kept=(c.saved||[]).includes(m.ch+"."+i);
-    if(i<nowI)return `<button class="lsn done again" data-again="${i}" aria-label="Do lesson ${i+1} again: ${esc(x.t||"")}"><span class="n">${tick(18)}</span><div><b>${esc(x.t||"")}</b><small>${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r"><span class="cap ag">DO IT AGAIN ↻</span><span class="small">${kept?"instant":"Bama writes it again"}</span></span></button>`;
+    if(i<nowI)return `<button class="lsn done again" data-again="${i}" aria-label="Do lesson ${i+1} again: ${esc(x.t||"")}"><span class="n">${tick(18)}</span><div><b>${esc(x.t||"")}</b>${i===nowI?`<small>${esc(x.can||"")}</small>`:""}</div><span class="r"><span class="cap ag">DO IT AGAIN ↻</span></span></button>`;
     return `<div class="lsn ${cls}"><span class="n">${i<nowI?tick(18):i+1}</span><div><b>${esc(x.t||"")}</b><small>${esc(x.can||"")}${x.grammar?` · ${esc(x.grammar)}`:""}</small></div><span class="r">${i===nowI?"TODAY<br>":""}${m.bbv?"":`<span class="tl">${esc(x.words||"")}</span>`}</span></div>`};
   const lvT=lv=>`<div class="chap set lvt"><div class="cap">${lv} LEVEL TEST</div><div class="t">${(m.levels||[]).includes(lv)?"Passed":"Everything in "+lv}</div><small>after the last ${lv} chapter</small></div>`;
   const rough=m.chapters.slice(m.ch+1).map((x,k)=>{const nx=m.chapters[m.ch+k+2];
@@ -3996,11 +3997,11 @@ function mapView(c,o={}){
   <div class="map-tabs ph-only" role="tablist" aria-label="Course map">${[["ch","This chapter"],["route","Route"],["you","About you"]].map(([k,t])=>`<button role="tab" data-mt="${k}" aria-selected="${k==="ch"}">${t}</button>`).join("")}</div>
   <div class="map-grid" data-mtab-on="ch">
     <section style="display:flex;flex-direction:column;gap:12px;min-width:0">
-      <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">YOUR COURSE MAP · ${esc(c.lang.toUpperCase())} · MADE FOR YOU BY BAMA</div>
+      <div class="map-h" data-mtab="ch"><div><div class="cap" style="font-size:18px;color:#d62828">COURSE MAP</div>
         <h1 class="cap" style="margin:2px 0 0;font-size:clamp(30px,3.6vw,46px);line-height:1">CHAPTER ${m.ch+1} · ${esc((ch.title||"").toUpperCase())}</h1>${ch.goal?`<div style="font-size:16px;margin-top:4px">${esc(ch.goal)}</div>`:""}</div>
-        <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> in this chapter<br>${m.done||0} lesson${(m.done||0)===1?"":"s"} done in total</div></div>
+        <div class="small map-ct">Lesson <b>${Math.min(nowI+1,ls.length||CH_LEN)} of ${ls.length||CH_LEN}</b> · ${m.done||0} done in all</div></div>
       ${ls.length?`<div class="lsns" data-mtab="ch">${ls.map(lessonRow).join("")}
-        <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>${m.levelDue?m.levelDue+" level test":"Chapter test"}</b><small>Questions + a 3-minute chat with the tutor · pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
+        <div class="lsn test ${m.testDue?"now":""}"><span class="n">T</span><div><b>${m.levelDue?m.levelDue+" level test":"Chapter test"}</b><small>Pass with ${PASS}%${(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).length?" · tries: "+(m.tests||[]).filter(t=>t.ch===m.ch&&!t.lv).map(t=>t.score+"%").join(", "):""}</small></div><span class="r">${m.testDue?`<button class="bt r" id="mp-test">TAKE IT NOW →</button>`:`after lesson ${ls.length}`}</span></div></div>`
         :`<div class="pn pad">Bama is planning this chapter… <span class="small">(it takes a few seconds)</span></div>`}
       <div class="sec-h" data-mtab="route" style="margin:8px 0 0"><h2>${m.bbv?"The route ahead":"After that · the rough route"}</h2><span class="small">${m.bbv?"Bama's expert route · tuned after each chapter test":"Bama fills these in as you go"}</span></div>
       <div class="chaps" data-mtab="route">${rough||'<div class="small">You\'re on the last chapter of the plan.</div>'}</div>
