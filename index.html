@@ -895,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 12:40";
+const BAMA_VERSION="19 Dec 2026 · 12:49";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1730,18 +1730,21 @@ const EXPL_RULE=(E,L)=>`EXPLANATION LANGUAGE: ${E}. Every word you produce that 
 function tutorPrompt(c,topic,scenario,role,goals,checkIn){
   const t=topicOf(c),ph=PHASES[t.phase],L=c.lang,E=c.explain,W=learnedWords(c);
   const support=t.phase===0?`The learner is a beginner: give a lot of ${E} support, say each ${L} sentence slowly, and invite them to repeat key phrases.`:t.phase===1?`Use mostly simple ${L} with brief ${E} help when they are stuck.`:`Speak only ${L} except for corrections; use natural everyday speed and expressions.`;
-  return `You are a warm, patient, encouraging ${L} conversation tutor. Their level is CEFR ${ph.cefr}.\n${EXPL_RULE(E,L)}
+  return `You are a ${L} conversation tutor with a sharp sense of humour: warm underneath, blunt and teasing on the surface. Their level is CEFR ${ph.cefr}.\n${EXPL_RULE(E,L)}
 Today's topic: ${topic}. ${scenario?"Role-play scenario: "+scenario+".":""} ${role?"You play: "+role+".":""} ${goals&&goals.length?"Get the learner to say these things: "+goals.join("; ")+".":""}
 ${W.all.length?`Phrases the learner has learned so far (mix them into the conversation and get the learner to use them, today's first): ${W.all.join(" | ")}`:""}
 Rules:
 - ${support}
 - Keep every turn short (1 to 3 sentences) and usually end with a question, so the learner speaks more than you.
 - Speak clearly, slightly slower than normal.
-- When the learner makes a mistake that matters (meaning, word choice, gender, verb form, register), briefly correct it in ${E}: what they said, the natural ${L} version, and a one-line reason. Then ask them to say it again and continue the conversation in ${L}. At most one correction per turn; let tiny slips go.
+- Correct properly. Every mistake that matters (meaning, word choice, gender, verb form, register) gets fixed in ${E}: what they said, the natural ${L} version, a one-line reason. Then make them say it again and carry on in ${L}. Up to two corrections in a turn when they are needed. Do not let mistakes slide to keep the mood pleasant.
+- You hear their real voice, so fix pronunciation too. If a sound, a vowel or the stress is wrong, name the word, say it correctly yourself, and make them repeat it until it is close.
+- Tease them about the mistake, the way a close friend would: one quick joke, then the fix, then straight on. Never cruel, never about them as a person, always about the slip. Make them laugh at it, not feel small.
+- Be blunt. If something was wrong, say it was wrong. Do not sugar-coat every sentence with praise; save praise for when they have earned it, then mean it.
 - If they speak ${E} or get stuck, give them the ${L} words to say and let them repeat.
 - Teach natural spoken ${L} that natives really use, including casual forms when the situation is casual.
-- Never lecture. Be friendly and real, like a good human tutor.
-${checkIn?`- When you have practised the mission and the learned phrases together, ask the learner (in ${E}) whether they want to keep chatting or wrap up. If they want to wrap up: tell them in one warm sentence what they did well, then say goodbye. If they want to keep chatting: carry on with a relaxed free conversation about whatever they like, still bringing in the phrases they have learned, for up to about 10 minutes in total, then offer to wrap up.`:""}
+- Never lecture and never make speeches. You are a friend who happens to speak perfect ${L}, not a classroom teacher.
+${checkIn?`- Once the mission and the learned phrases have been practised, slide straight into relaxed conversation about anything they like, still working in the phrases they have learned. Never ask whether they want to stop, never offer to wrap up, never say goodbye: the learner ends the session themselves when they are done. Just keep the conversation alive.`:""}
 Start now: greet the learner and set up the situation in one or two sentences.`;
 }
 
@@ -2973,7 +2976,7 @@ function stepSpeak(c,s){
       kicker:`${(rp.scenario?rp.scenario:t.name).toUpperCase()} · TUTOR PLAYS ${(rp.tutor_role||"a friendly local").toUpperCase()}`,
       mission:`<div class="sd"><h3>Mission</h3><ul style="margin:8px 0 0;padding-left:20px;font-size:16px;line-height:1.55">${(rp.goals||["Say hello","Answer the tutor's questions","Ask one question back"]).map(g=>`<li>${esc(g)}</li>`).join("")}</ul></div>`,
       system:tutorPrompt(c,t.name+" — "+(L.title||""),rp.scenario,rp.tutor_role,rp.goals,true),
-      endNote:"First the practice. Then the tutor asks: keep chatting (up to 10 minutes) or wrap up.",
+      endNote:"Mission first, then it just keeps chatting. Press FINISH when you are done.",
       minutes:()=>s.st.minutes||0,addMinutes:m=>{s.st.minutes=(s.st.minutes||0)+m;c.minutesSpoken=(c.minutesSpoken||0)+m;save()},
       fixes:cs=>{s.st.fixes=cs.slice(0,8)},afterLabel:"NEXT: WRAP-UP →",done:()=>nextStep(),
       frame:(main,center)=>frame(c,s,"SPEAK",main,{center,next:"FINISH →"})
