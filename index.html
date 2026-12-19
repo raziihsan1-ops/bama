@@ -802,7 +802,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 06:28";
+const BAMA_VERSION="19 Dec 2026 · 06:47";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1905,6 +1905,13 @@ async function signIn(){
   S.acct={email:u.email||"",name:u.given_name||u.name||"",pic:u.picture||"",lastSync:0};save0();
   return syncNow({tap:true,after:"stay"});
 }
+// used by "start over as a brand new app": removes Bama's own file from the hidden app folder
+async function driveWipe(){
+  if(!S.acct)return;
+  if(!tokOk())await gToken("");
+  const f=await driveFind();
+  if(f)await gfetch(`${GAPI}/drive/v3/files/${f.id}`,{method:"DELETE"});
+}
 function signOut(){
   try{if(SYNC.tok&&window.google)google.accounts.oauth2.revoke(SYNC.tok,()=>{})}catch(e){}
   SYNC.tok=null;SYNC.exp=0;S.acct=null;save0();syncBadge();
@@ -2161,6 +2168,8 @@ function settings(first,setSec){
     <button class="bt" id="t-reset" style="margin-top:10px">RESET EVERYTHING FOR TESTING</button>
     <p class="small" style="margin-top:16px"><b>Skip to tomorrow:</b> the app acts as if a day has passed, so you can test streaks, catchphrases and reviews without waiting. Tap it again for another day, or twice to break a streak.</p>
     <button class="bt y" id="t-day" style="margin-top:10px">SKIP TO TOMORROW</button>
+    <p class="small" style="margin-top:18px;border-top:3px solid #111;padding-top:14px"><b>Start over as a brand new app:</b> wipes everything on this device \u2014 your key, languages, course maps, phrases, lessons, voice clips, catchphrases, your profile and your Google sign-in \u2014 then reloads Bama as if you had just installed it. You choose whether the copy in Google Drive goes too.</p>
+    <button class="bt r" id="t-wipe" style="margin-top:10px">WIPE THIS DEVICE \u2014 LIKE A FRESH INSTALL</button>
     <p id="t-msg" class="small" role="status" style="margin-top:10px"></p></section>
   <section class="pn pad set-sec" data-sec="danger" style="margin-top:22px">${back}<h2 style="font-size:24px;color:var(--red)">Danger zone</h2>
     <p class="small" style="margin-top:8px"><b>Start from the beginning:</b> your progress, streak, story and course map are cleared, so you can redo the level test and get a new plan. Your phrase bank, bin, catchphrase collection and "about you" answers stay.</p>
@@ -2222,6 +2231,29 @@ function settings(first,setSec){
         Object.assign(c,{unit:0,unitDay:1,streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,held:null,tests:[],days:[],bank:[],bin:[],started:today()})});
       S.cp={items:[],lastNew:null};save();b.textContent="RESET DONE";
       $("#t-msg").innerHTML=`<span style="color:#1b7a2e">Everything is back to day 1. Lessons Bama already wrote will open straight away.</span>`};
+    if($("#t-wipe"))$("#t-wipe").onclick=()=>{
+      const signed=!!S.acct,who=signed?esc(S.acct.email||"your Google account"):"";
+      sheet("Start over as a brand new app?",`<p style="margin:0 0 12px">This cannot be undone. Everything on this device goes: your Gemini key, every language, course maps, saved phrases, written lessons, voice clips, catchphrases, your profile${signed?" and your Google sign-in":""}.</p>
+        ${signed?`<p style="margin:0 0 12px">You are signed in as <b>${who}</b>. Your progress is also saved in your Google Drive. Do you want that copy deleted too?</p>`:""}
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="bt" id="w-dev" style="text-align:left">WIPE THIS DEVICE ONLY<br><span class="small" style="font-family:inherit;text-transform:none">${signed?"Signing in again brings your progress back from Drive.":"There is no Drive copy to keep."}</span></button>
+          ${signed?`<button class="bt r" id="w-all" style="text-align:left">WIPE THIS DEVICE AND GOOGLE DRIVE<br><span class="small" style="font-family:inherit;text-transform:none">Nothing comes back. A truly fresh start.</span></button>`:""}
+        </div>`);
+      const go=async drive=>{
+        $(".sheet")&&$(".sheet").remove();
+        $("#t-msg").innerHTML=`<span>Wiping\u2026</span>`;
+        try{if(drive&&typeof driveWipe==="function")await driveWipe()}catch(e){}
+        try{if(typeof signOut==="function")signOut()}catch(e){}
+        try{localStorage.clear();sessionStorage.clear()}catch(e){}
+        try{if(indexedDB.databases){for(const d of await indexedDB.databases())if(d&&d.name)indexedDB.deleteDatabase(d.name)}
+            else indexedDB.deleteDatabase("speakdaily-audio")}catch(e){}
+        try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+        try{if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}
+        setTimeout(()=>location.replace(location.pathname+"?fresh="+Date.now()),400);
+      };
+      $("#w-dev")&&($("#w-dev").onclick=()=>go(false));
+      $("#w-all")&&($("#w-all").onclick=()=>go(true));
+    };
     if($("#t-day"))$("#t-day").onclick=()=>{skipDay();$("#t-msg").innerHTML=`<span style="color:#1b7a2e">Done: it's now "tomorrow" for Bama. Go to Home to see your streak.</span>`};
     $$("[data-rs]").forEach(b=>b.onclick=()=>{
       const n=b.dataset.rs;
