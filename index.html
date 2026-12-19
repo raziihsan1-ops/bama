@@ -861,6 +861,17 @@ body{overflow-wrap:break-word}
 .th.shot{background-size:cover;background-position:center}
 .th.shot .tg{background:rgba(0,0,0,.72);color:#fff}
 
+/* the MORE menu: a heading per group, a colour per row */
+.m-h{font-family:var(--cap);font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b;padding:16px 16px 6px;margin:0}
+.mi.mc-1{border-left:12px solid #1b7a4b}
+.mi.mc-2{border-left:12px solid #d62828}
+.mi.mc-3{border-left:12px solid #ffd400}
+.mi.mc-4{border-left:12px solid #2b6cb0}
+.mi.mc-5{border-left:12px solid #8d42c4}
+.mi.mc-6{border-left:12px solid #e07b00}
+.mi.mc-7{border-left:12px solid #111}
+body.bw .mi[class*="mc-"]{border-left-color:#111}
+
 body[data-mode=focus] .top{display:none}
 </style>
 </head>
@@ -884,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 12:04";
+const BAMA_VERSION="19 Dec 2026 · 12:17";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -1648,7 +1659,7 @@ function purgeBin(c){c.bin=(c.bin||[]).filter(x=>daysBetween(x.deleted,today())<
 /* ---------- Gemini Live voice tutor ---------- */
 let live=null;
 class Live{
-  constructor(onLine,onStatus,onLevel){this.onLine=onLine;this.onStatus=onStatus;this.onLevel=onLevel;this.lines=[];this.sources=new Set();this.next=0;this.started=0}
+  constructor(onLine,onStatus,onLevel){this.onLine=onLine;this.onStatus=onStatus;this.onLevel=onLevel;this.lines=[];this.sources=new Set();this.next=0;this.started=0;this.muted=false}
   async start(system,kickoff){
     this.onStatus("Connecting…");
     this.inCtx=new AudioContext({sampleRate:16000});this.outCtx=new AudioContext({sampleRate:24000});
@@ -2084,6 +2095,25 @@ function shell(active){
 }
 function focusMode(){document.body.dataset.mode="focus";window.scrollTo(0,0)}
 const GO={home:()=>home(),profile:()=>profile(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),install:()=>installApp(),mkmap:()=>smartStart(course())};
+// hold a language in the menu to remove it everywhere
+function dropLang(n){
+  const c=S.courses[n];if(!c)return;
+  const sh=sheet(`Remove ${n}?`,`<p>This removes <b>${esc(n)}</b> from this device and from your Drive: the course map, the phrases, the streak, everything in that language.</p>
+    <p class="small mute">Your other languages are untouched. There is no undo.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button class="bt r" id="dl-yes">REMOVE ${esc(n.toUpperCase())}</button>
+      <button class="bt" id="dl-no">KEEP IT</button></div>`);
+  $("#dl-no").onclick=sh.close;
+  $("#dl-yes").onclick=()=>{
+    const lg=c.lang||n;
+    delete S.courses[n];S.gone=S.gone||{};S.gone[n]=Date.now();
+    if(S.current===n)S.current=Object.keys(S.courses)[0]||null;
+    logEv("removed "+n);save();
+    idbKeys("lesson|"+lg+"|").then(ks=>ks.forEach(idbDel)).catch(()=>{});
+    if(typeof syncNow==="function"&&S.acct)syncNow({tap:true,after:"stay"}).catch(()=>{});
+    sh.close();home();
+  };
+}
 function openMenu(){
   const c=course(),names=Object.keys(S.courses);
   const m=document.createElement("div");m.className="menu";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Menu");
@@ -2091,18 +2121,19 @@ function openMenu(){
   <div style="flex:1;overflow:auto;padding-bottom:16px">
   ${c?`<div style="margin:14px 16px 0;display:flex;align-items:center;gap:10px;border:3px solid #111;background:#fff;padding:6px 12px">${flame(24)}<span class="cap" style="font-size:20px">${liveStreak(c)}-DAY STREAK</span><span class="small" style="margin-left:auto">${esc(langInfo(c.lang).nat)} · ${levelOf(c)}</span></div>`:""}
   <nav aria-label="Menu">
-    <button class="mi" data-m="home"><span>Today's issue</span><span class="d">${c?(c.map?`lesson ${c.map.ls+1} of ${((c.map.chapters[c.map.ch]||{}).lessons||[]).length||CH_LEN}`:`day ${c.unitDay} of ${DAYS_PER_UNIT}`):""}</span></button>
-    <button class="mi" data-m="talk"><span>Free talk</span><span class="d">any topic</span></button>
-    <button class="mi" data-m="bank"><span>Phrase bank</span><span class="d">${c?c.bank.length:0} · bin</span></button>
-    <button class="mi" data-m="test"><span>Test yourself</span><span class="d">pick units</span></button>
-    <button class="mi" data-m="videos"><span>Videos to watch</span><span class="d">${c?levelOf(c)+" picks":""}</span></button>
-    ${c&&c.map?`<button class="mi" data-m="map"><span>Progress · course map</span><span class="d">chapter ${c.map.ch+1} · lesson ${Math.min(c.map.ls+1,7)}</span></button>`:c?`<button class="mi" data-m="mkmap"><span>Make my course map</span><span class="d">new</span></button>`:""}
-    <button class="mi" data-m="profile"><span>Your profile</span><span class="d">${S.me&&S.me.name?esc(S.me.name):"set it up"}</span></button>
-    <button class="mi" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
-    ${window.__install?`<button class="mi" data-m="install" style="background:#ffd400"><span>Install the app</span><span class="d">on this device</span></button>`:""}
-    <button class="mi" data-m="settings"><span>Settings</span></button>
+    <h2 class="m-h">Your course</h2>
+    ${c&&c.map?`<button class="mi mc-1" data-m="map"><span>Progress &amp; course map</span><span class="d">chapter ${c.map.ch+1} · lesson ${Math.min(c.map.ls+1,7)}</span></button>`:c?`<button class="mi mc-1" data-m="mkmap"><span>Make my course map</span><span class="d">takes a minute</span></button>`:""}
+    <button class="mi mc-2" data-m="videos"><span>Videos to watch</span><span class="d">${c?levelOf(c)+" picks":""}</span></button>
+    <button class="mi mc-3" data-m="test"><span>Test yourself</span><span class="d">pick units</span></button>
+    <h2 class="m-h">You</h2>
+    <button class="mi mc-4" data-m="profile"><span>Your profile</span><span class="d">${S.me&&S.me.name?esc(S.me.name):"set it up"}</span></button>
+    <button class="mi mc-5" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
+    <h2 class="m-h">App</h2>
+    ${window.__install?`<button class="mi mc-6" data-m="install"><span>Install the app</span><span class="d">on this device</span></button>`:""}
+    <button class="mi mc-7" data-m="settings"><span>Settings</span><span class="d">key, voices, wipe</span></button>
   </nav>
-  <div style="padding:0 16px"><h2 style="font-size:20px;margin-bottom:6px">Your languages</h2>
+  <div style="padding:0 16px"><h2 class="m-h" style="padding:0">Your languages</h2>
+  <p class="small mute" style="margin:0 0 8px">Tap to switch. Hold one to remove it.</p>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
    ${names.map(n=>`<button class="mi" data-sw="${esc(n)}" style="justify-content:center;${natFont(n)};${n===S.current?`background:${langInfo(n).col};color:#fff`:""}">${esc(langInfo(n).nat)}</button>`).join("")}
    <button class="mi" id="m-add" style="justify-content:center;border-style:dashed">+ ADD</button></div></div></div>`;
@@ -2110,7 +2141,11 @@ function openMenu(){
   const close=()=>{m.remove();$("#menu-b").focus()};
   $("#mx").onclick=close;m.onkeydown=e=>{if(e.key==="Escape")close()};
   m.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{m.remove();GO[b.dataset.m]()});
-  m.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();m.remove();home()});
+  m.querySelectorAll("[data-sw]").forEach(b=>{
+    b.onclick=()=>{S.current=b.dataset.sw;save();m.remove();home()};
+    let hold=null;const go=()=>{hold=setTimeout(()=>{hold=null;m.remove();dropLang(b.dataset.sw)},600)},stop=()=>{if(hold)clearTimeout(hold);hold=null};
+    b.onpointerdown=go;b.onpointerup=stop;b.onpointerleave=stop;b.oncontextmenu=ev=>{ev.preventDefault();stop();m.remove();dropLang(b.dataset.sw)};
+  });
   $("#m-add").onclick=()=>{m.remove();newCourse()};
   $("#mx").focus();
 }
@@ -2876,7 +2911,7 @@ function speakView(c,o){
     <section class="big dots" style="justify-content:flex-start">
       <div class="kick">${esc(o.kicker)}</div>
       <div class="chat" id="chat" aria-live="polite"><p class="mute">Press TALK! and the tutor starts. Make mistakes, that's the point.</p></div>
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto"><button class="bt" id="nope" style="font-size:16px;min-height:40px;padding:4px 14px" disabled>THAT'S NOT WHAT I SAID</button>${o.mission?`<button class="bt ph-only" id="mis" style="font-size:16px;min-height:40px;padding:4px 14px">ⓘ MISSION</button>`:""}<div class="small" id="st" role="status"></div></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto"><button class="bt" id="nope" style="font-size:16px;min-height:40px;padding:4px 14px" disabled>THAT'S NOT WHAT I SAID</button><button class="bt" id="mute" style="font-size:16px;min-height:40px;padding:4px 14px" disabled>MUTE MY MIC</button>${o.mission?`<button class="bt ph-only" id="mis" style="font-size:16px;min-height:40px;padding:4px 14px">ⓘ MISSION</button>`:""}<div class="small" id="st" role="status"></div></div>
     </section>
     <aside class="side">
       ${o.side?`<div class="lap-only" style="display:contents">${o.side}</div>`:`<div class="sd lap-only" id="fixes" style="background:#ffd400"><h3>Side notes</h3><div class="small" style="margin-top:4px">Your corrections show up here when you finish.</div></div>`}
@@ -2885,6 +2920,12 @@ function speakView(c,o){
         <div class="meter" style="margin-top:8px"><i id="tmb" style="width:0;background:#d62828"></i></div><div class="small" style="margin-top:6px">${o.endNote||"Up to 10 minutes"}</div></div>
     </aside>`,`<button class="ctr" id="mic" aria-label="Start talking">${ICN.mic(28)}<span>TALK!</span></button>`);
     $("#mic").onclick=toggle;$("#nx").onclick=finish;
+    // mute: the tutor stops hearing you, but the conversation stays open
+    $("#mute").onclick=()=>{if(!live||live.stopped)return;
+      live.muted=!live.muted;
+      try{(live.stream.getAudioTracks()||[]).forEach(t=>t.enabled=!live.muted)}catch(e){}
+      const b=$("#mute");b.textContent=live.muted?"MIC IS OFF - TAP TO TALK":"MUTE MY MIC";b.classList.toggle("r",live.muted);
+      status(live.muted?"Muted. The tutor can't hear you.":"Listening again.")};
     if($("#mis"))$("#mis").onclick=()=>sheet("Your mission",o.mission);
     $("#nope").onclick=()=>{if(!live||live.stopped)return;live.send({clientContent:{turns:[{role:"user",parts:[{text:"(Note from the app: the learner says you misheard their last sentence. Don't guess. Kindly ask them to say it again, a little slower, in "+c.lang+". Keep it short.)"}]}],turnComplete:true}});status("Asked the tutor to listen again.")};
     timer=setInterval(()=>{if(v!==view)return clearInterval(timer);const m=o.minutes()+(live&&!live.stopped?live.minutes():0);const sec=Math.round(m*60);
@@ -2892,7 +2933,7 @@ function speakView(c,o){
   };
   const chat=lines=>{const el=$("#chat");if(!el)return;el.innerHTML=lines.map((l,i)=>`<div class="bub ${l.role==="you"?"you":""} ${i>=lines.length-2?"last":""}"><span class="who">${l.role==="you"?"YOU":"TUTOR"}</span><span class="tl">${esc(l.text)}</span></div>`).join("");el.scrollTop=el.scrollHeight};
   const status=(t,bad)=>{const el=$("#st");if(el)el.innerHTML=bad?`<span class="err">${esc(t)}</span>`:esc(t);if(bad)idle()};
-  const idle=()=>{const np=$("#nope");if(np)np.disabled=true;const m=$("#mic");if(!m)return;m.classList.remove("on");m.innerHTML=`${ICN.mic(28)}<span>TALK!</span>`;m.setAttribute("aria-label","Start talking")};
+  const idle=()=>{const np=$("#nope");if(np)np.disabled=true;const mb=$("#mute");if(mb){mb.disabled=true;mb.textContent="MUTE MY MIC";mb.classList.remove("r")}const m=$("#mic");if(!m)return;m.classList.remove("on");m.innerHTML=`${ICN.mic(28)}<span>TALK!</span>`;m.setAttribute("aria-label","Start talking")};
   const keep=lv=>{if(lv&&!lv.counted){lv.counted=true;o.addMinutes(lv.minutes());all.push(...lv.lines)}};
   // picking TALK! up again carries on the same conversation: the tutor is given what was already said
   const soFar=()=>{const ls=all.slice(-24).filter(l=>l&&l.text&&l.text.trim());if(!ls.length)return "";
@@ -2901,7 +2942,7 @@ function speakView(c,o){
     if(live&&!live.stopped){live.stop();keep(live);live=null;idle();status("Paused. Press TALK! to carry on.");return}
     const back=all.length>0;
     live=new Live(lines=>chat(all.concat(lines)),status,null);
-    const m=$("#mic");m.classList.add("on");const np=$("#nope");if(np)np.disabled=false;m.innerHTML=`${ICN.stop(24)}<span>STOP</span>`;m.setAttribute("aria-label","Stop talking");
+    const m=$("#mic");m.classList.add("on");const np=$("#nope");if(np)np.disabled=false;const mb=$("#mute");if(mb){mb.disabled=false;mb.textContent="MUTE MY MIC";mb.classList.remove("r")}m.innerHTML=`${ICN.stop(24)}<span>STOP</span>`;m.setAttribute("aria-label","Stop talking");
     try{await live.start(o.system+soFar(),back?"Carry on the conversation from where it stopped, in one short turn.":"Start the session now.")}catch(e){status("Couldn't start: "+e.message+". See Microphone help in Settings.",true)}
   }
   async function finish(){
@@ -3465,6 +3506,11 @@ const VID_LEVEL={
 const vidWhat=lv=>lv==="A1"?"short, slow and fun":lv==="A2"?"real life, clearly spoken":lv==="B1"?"what people there really watch":"full speed, no hand-holding";
 // Gemini says what to watch; YouTube says which video that is, so the link always opens a real one
 const YT="https://www.googleapis.com/youtube/v3/search";
+// one honest notice, wherever the picks are shown
+function ytOffNote(){return `<div class="pn pad" style="background:#ffd400;margin-top:12px">
+  <b class="cap" style="font-size:22px">THESE OPEN A SEARCH, NOT THE VIDEO</b>
+  <p class="small" style="margin:6px 0 8px">Bama needs <b>YouTube Data API v3</b> switched on for your Gemini key before it can open the exact video. It is free and takes a minute.</p>
+  <a class="bt" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">SWITCH IT ON &rarr;</a></div>`}
 async function ytFind(q){
   const u=`${YT}?part=snippet&type=video&videoEmbeddable=any&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(S.settings.apiKey)}`;
   const r=await fetchT(u,{},15000,"YouTube");
@@ -3501,7 +3547,7 @@ Rules:
   const found=await Promise.all(picks.map(async x=>{
     try{const r=await ytFind(`${x.name} ${x.channel||""}`.trim()||x.q);
       return r?{...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb}:x}
-    catch(e){if(e.code===403||e.code===400)VID_YT.off=true;return x}
+    catch(e){if(e.code===403||e.code===400){if(!VID_YT.off&&typeof logEv==="function")logEv("YouTube API off ("+e.code+")");VID_YT.off=true}return x}
   }));
   picks=found;
   S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
@@ -3541,7 +3587,8 @@ function vidWire(c,redraw){
 function videos(c){
   const picks=(vidPicks(c)||vidFallback(c)).slice(0,4),lv=levelOf(c);
   return `<div class="sec-h"><h2>Tonight's watch</h2><span class="small">Picked for ${lv}: ${vidWhat(lv)}. <button class="lnk" id="h-vids">See them all</button></span></div>
-  ${vidCards(c,picks,false)}`;
+  ${vidCards(c,picks,false)}
+  ${VID_YT.off?ytOffNote():""}`;
 }
 /* ---------- the videos page ---------- */
 function videosPage(){
@@ -3555,7 +3602,7 @@ function videosPage(){
       :`Real ${esc(c.lang)} channels and shows, the kind people there watch for fun. Nothing made for learners.`}</p>
     ${err?`<p class="err">${esc(err)}</p>`:""}
     ${busy?`<div class="pn pad"><div class="cap" style="font-size:28px">LOOKING FOR TONIGHT'S WATCH…</div><div class="meter" style="margin-top:10px"><i class="indet"></i></div></div>`:vidCards(c,picks,true)}
-    ${VID_YT.off?`<p class="small mute" style="margin:10px 0 0">These open a YouTube search rather than the video itself. To get exact videos, switch on <b>YouTube Data API v3</b> for your key in the Google Cloud console.</p>`:""}
+    ${VID_YT.off?ytOffNote():""}
     <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap">
       <button class="bt y" id="v-new" ${busy?"disabled":""}>GIVE ME DIFFERENT ONES</button>
       <button class="bt" id="v-home">← HOME</button></div></div>`;
