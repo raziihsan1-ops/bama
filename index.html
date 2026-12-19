@@ -910,7 +910,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 16:10";
+const BAMA_VERSION="19 Dec 2026 · 16:22";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -3660,11 +3660,17 @@ Rules:
   if(!picks.length)throw new Error("no picks");
   // turn each one into an actual video on YouTube
   VID_YT.off=false;
+  let hit=0,miss=0,bad="";          // count what the YouTube lookup actually did, so a failure can be read afterwards
   const found=await Promise.all(picks.map(async x=>{
     try{const r=await ytFind(`${x.name} ${x.channel||""}`.trim()||x.q);
-      return r?{...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb}:x}
-    catch(e){if(e.code===403||e.code===400){if(!VID_YT.off&&typeof logEv==="function")logEv("YouTube API off ("+e.code+")");VID_YT.off=true}return x}
+      if(r){hit++;return {...x,id:r.id,name:r.title||x.name,channel:r.channel||x.channel||"",thumb:r.thumb}}
+      miss++;return x}
+    catch(e){
+      if(!bad)bad=(e.code||"?")+" "+(e.message||"").slice(0,60);
+      if(e.code===403||e.code===400)VID_YT.off=true;
+      return x}
   }));
+  if(typeof logEv==="function")logEv(`YouTube: ${hit} found, ${miss} no match${bad?", error "+bad:""}`);
   picks=found;
   S.vids=S.vids||{};S.vids[vidKey(c)]={at:today(),lv:levelOf(c),picks};save();
   return picks;
