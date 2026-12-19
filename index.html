@@ -830,7 +830,9 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 06:57";
+const BAMA_VERSION="19 Dec 2026 · 07:14";
+const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
+const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1160,6 +1162,9 @@ S.cp=S.cp||{items:[],lastNew:null};          // catchphrase collection
 S.cpTr=S.cpTr||{};                            // catchphrase translations cache
 // save0 writes without counting as a change; save marks a change (for Google Drive sync)
 const save0=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// Bama's models: lessons are written by Gemini 3.1 Flash-Lite, and the tutor and every spoken phrase are Gemini 4 Live
+if(S.settings&&S.settings.modelsV!==2){S.settings.textModel=TEXT_MODEL;S.settings.liveModel=LIVE_MODEL;S.settings.ttsModel="";S.settings.modelsV=2}
+if(S.settings&&S.settings.modelsV===2)save0();
 // only learning progress counts as a change (settings like your key, voice or look stay on this device)
 // what counts as real progress: not the open language, and not the lessons written ahead in the background (those are only a cache)
 const bare=c=>{const {pre,saved,reuse,touched,...r}=c||{};return r};   // the lessons written ahead are only a cache, and touched is the stamp itself
@@ -1527,7 +1532,7 @@ const modelVer=n=>parseFloat((String(n).match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[
 function ttsModels(models){return models.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/tts/.test(m.name)).map(m=>m.name.replace("models/",""))
   .sort((a,b)=>modelVer(b)-modelVer(a)||(/flash/.test(b)?1:0)-(/flash/.test(a)?1:0)||(/pro/.test(a)?1:0)-(/pro/.test(b)?1:0))}
 async function genParts(parts){
-  const m=S.settings.textModel||"gemini-flash-latest";
+  const m=S.settings.textModel||TEXT_MODEL;
   const r=await fetchT(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{responseMimeType:"application/json",temperature:0.4}})},60000);
   const j=await r.json();
@@ -1550,7 +1555,7 @@ async function gen(prompt,o={}){
 }
 const GEN_RETRY={n:0};
 async function gen1(prompt,ms){
-  const m=S.settings.textModel||"gemini-flash-latest";
+  const m=S.settings.textModel||TEXT_MODEL;
   const r=await fetchT(`${API}/models/${m}:generateContent?key=${encodeURIComponent(S.settings.apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.8,...thinkOff(m)}})},ms);
   const j=await r.json();
@@ -2168,8 +2173,8 @@ function settings(first,setSec){
     <p class="small mute" style="margin-top:6px">Saved only in this browser on this device.</p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
     <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
-    <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||"gemini-flash-latest")}</option></select>
-    <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||"")}</option></select>
+    <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||TEXT_MODEL)}</option></select>
+    <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||LIVE_MODEL)}</option></select>
     <p class="small mute" style="margin-top:6px">Tutor won't connect? Pick another voice model here: free access varies by model.</p></${first?"details":"div"}></section>
   <section class="pn pad set-sec" data-sec="sound" style="margin-top:22px">${back}<${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): VOICE &amp; SOUND</summary>':""}
     <h2 style="font-size:24px">Sound check</h2>
@@ -2221,11 +2226,15 @@ function settings(first,setSec){
     const lv=models.filter(m=>(m.supportedGenerationMethods||[]).includes("bidiGenerateContent")).map(m=>m.name.replace("models/",""));
     const tx=models.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini/.test(m.name)&&!/live|tts|image|embed|native-audio|robotics|computer/.test(m.name)).map(m=>m.name.replace("models/",""));
     const rank=(arr,prefs)=>arr.sort((a,b)=>{const s=x=>{const i=prefs.findIndex(p=>p.test(x));return i<0?99:i};return s(a)-s(b)});
-    rank(lv,[/^gemini-[\d.]+-live$/,/live$/,/live(?!.*thinking)/,/native-audio/,/thinking/]);lv.sort((a,b)=>/thinking/.test(a)-/thinking/.test(b));rank(tx,[/^gemini-flash-latest$/,/flash$/,/flash/,/pro/]);
+    rank(lv,[/^gemini-4-live$/,/^gemini-[\d.]+-live$/,/live$/,/live(?!.*thinking)/,/native-audio/,/thinking/]);lv.sort((a,b)=>/thinking/.test(a)-/thinking/.test(b));
+    rank(tx,[/^gemini-3\.1-flash-lite$/,/^gemini-[\d.]+-flash-lite$/,/flash-lite/,/^gemini-flash-latest$/,/flash$/,/flash/,/pro/]);
+    if(!tx.includes(TEXT_MODEL))tx.unshift(TEXT_MODEL);
     if(!tx.includes("gemini-flash-latest"))tx.push("gemini-flash-latest");
     const pk=(sel,arr,cur)=>{sel.innerHTML=arr.map(n=>`<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("")};
+    if(st.textModel&&!tx.includes(st.textModel))st.textModel="";
+    if(st.liveModel&&!lv.includes(st.liveModel))st.liveModel="";
     pk($("#s-text"),tx,st.textModel||tx[0]);pk($("#s-live"),lv,st.liveModel||lv[0]);
-    const ts=ttsModels(models);$("#s-tts").innerHTML=ts.map(n=>`<option value="${esc(n)}" ${n===(st.ttsModel||ts[0])?"selected":""}>${esc(n)}</option>`).join("")+`<option value="" ${ts.length?"":"selected"}>Use the voice tutor model</option>`;
+    const ts=ttsModels(models);$("#s-tts").innerHTML=ts.map(n=>`<option value="${esc(n)}" ${n===st.ttsModel?"selected":""}>${esc(n)}</option>`).join("")+`<option value="" ${st.ttsModel?"":"selected"}>Use the voice tutor model</option>`;
     $("#s-msg").textContent=`Found ${lv.length} voice and ${tx.length} text models.`;
   };
   let voice=st.voice||"gemini";
