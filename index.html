@@ -802,7 +802,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="16 Dec 2026 · 10:20";
+const BAMA_VERSION="19 Dec 2026 · 05:33";
 /* ---------- languages ---------- */
 // f = font used for the language's own name and its text
 const LANGS=[
@@ -1133,9 +1133,17 @@ S.cpTr=S.cpTr||{};                            // catchphrase translations cache
 // save0 writes without counting as a change; save marks a change (for Google Drive sync)
 const save0=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // only learning progress counts as a change (settings like your key, voice or look stay on this device)
-const progFP=()=>{const {settings,acct,updated,...r}=S;return JSON.stringify(r)};
-let _fp=null;
-const save=()=>{const f=progFP();if(_fp!==null&&f!==_fp){S.updated=Date.now();if(typeof syncSoon==="function")syncSoon()}_fp=f;save0()};
+// what counts as real progress: not the open language, and not the lessons written ahead in the background (those are only a cache)
+const bare=c=>{const {pre,saved,reuse,touched,...r}=c||{};return r};   // the lessons written ahead are only a cache, and touched is the stamp itself
+const progFP=()=>{const {settings,acct,updated,current,...r}=S;
+  if(r.courses){const cs={};for(const [k,c] of Object.entries(r.courses))cs[k]=bare(c);r.courses=cs}
+  return JSON.stringify(r)};
+let _fp=null,_cfp={};
+// every language carries the time it last changed, so two devices can be merged into one shared store
+const save=()=>{const f=progFP(),now=Date.now();
+  for(const [k,c] of Object.entries(S.courses||{})){const g=JSON.stringify(bare(c));if(_cfp[k]!==undefined&&g!==_cfp[k])c.touched=now;_cfp[k]=g}
+  for(const k of Object.keys(_cfp))if(!(S.courses||{})[k])delete _cfp[k];
+  if(_fp!==null&&f!==_fp){S.updated=now;if(typeof syncSoon==="function")syncSoon()}_fp=f;save0()};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -1220,6 +1228,7 @@ function idb(){return _db||(_db=new Promise((res,rej)=>{try{const r=indexedDB.op
 async function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),3000))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbPut(k,v){try{const d=await idb();d.transaction("a","readwrite").objectStore("a").put(v,k)}catch(e){}}
+async function idbDel(k){try{const d=await idb();d.transaction("a","readwrite").objectStore("a").delete(k)}catch(e){}}
 async function idbKeys(pre){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("a").objectStore("a").getAllKeys();q.onsuccess=()=>r((q.result||[]).filter(x=>String(x).startsWith(pre)));q.onerror=()=>r([])})}catch(e){return []}}
 const b64ToBytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 const bytesToB64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -1801,28 +1810,57 @@ async function snapshot(){
   const {acct,settings,...rest}=S;
   return {app:"bama",v:1,updated:S.updated||Date.now(),device:devName(),data:{...rest,settings:{...settings,apiKey:""}},lessons};
 }
-async function applySnap(x){
-  const keep={settings:S.settings,acct:S.acct},d=x.data||{};
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d,keep);
-  S.courses=S.courses||{};S.cp=S.cp||{items:[],lastNew:null};S.cpTr=S.cpTr||{};S.updated=x.updated;
-  for(const [k,v] of Object.entries(x.lessons||{}))await idbPut(k,v);
+const GONE_DAYS=180;
+function mergeGone(a,b){const g={...(a||{})},cut=Date.now()-GONE_DAYS*864e5;for(const [k,t] of Object.entries(b||{}))if(!g[k]||t>g[k])g[k]=t;for(const k of Object.keys(g))if(g[k]<cut)delete g[k];return g}
+// a language the learner deleted stays deleted, unless they started it again afterwards
+function applyGone(){let n=0;const g=S.gone||{};for(const [name,t] of Object.entries(g)){const c=S.courses[name];if(c&&t>(c.made||0)){delete S.courses[name];if(S.current===name)S.current=null;n++}}return n}
+const cTime=c=>Math.max(Number((c&&c.touched)||0),Number((c&&c.made)||0));
+const stable=v=>JSON.stringify(v,(k,x)=>(x&&x.constructor===Object)?Object.fromEntries(Object.keys(x).sort().map(j=>[j,x[j]])):x);
+// one fingerprint of real progress, so this device and Drive can be compared
+const dataFP=d=>{d=d||S;const cs={};for(const [k,c] of Object.entries(d.courses||{}))cs[k]=bare(c);
+  return stable({c:cs,p:(((d.cp||{}).items)||[]).map(i=>(i&&i.i!==undefined)?i.i:i).sort((a,b)=>a-b),g:d.gone||{},n:d.bbNotes||{}})};
+// ONE shared store: Drive and this device are merged, never replaced. For each language the copy
+// that was used last wins, catchphrases and written lessons are added together, deletes stay deleted.
+const uniId=(x,y)=>{const m=new Map();for(const i of [...(x||[]),...(y||[])])if(i&&!m.has(i.id))m.set(i.id,i);return [...m.values()]};
+const uniJ=(x,y)=>{const m=new Map();for(const i of [...(x||[]),...(y||[])]){const k=JSON.stringify(i);if(!m.has(k))m.set(k,i)}return [...m.values()]};
+const idSet=x=>new Set((x||[]).map(i=>i&&i.id));
+const later=(x,y)=>(((x||"")>(y||""))?x:y)||null;
+// one language, merged field by field: progress only ever goes forward, and no device loses the other's work
+function mergeCourse(a,b){
+  if(!a)return b;if(!b)return a;
+  const nw=cTime(b)>cTime(a)?b:a,od=nw===a?b:a;
+  const ahead=((a.unit||0)!==(b.unit||0))?(((a.unit||0)>(b.unit||0))?a:b):(((a.unitDay||1)>=(b.unitDay||1))?a:b);
+  const c={...od,...nw};
+  c.sessions=Math.max(Number(a.sessions||0),Number(b.sessions||0));
+  c.minutesSpoken=Math.max(Number(a.minutesSpoken||0),Number(b.minutesSpoken||0));
+  c.lastDone=later(a.lastDone,b.lastDone);
+  c.streak=(a.lastDone===b.lastDone)?Math.max(Number(a.streak||0),Number(b.streak||0)):(c.lastDone===a.lastDone?Number(a.streak||0):Number(b.streak||0));
+  c.unit=ahead.unit;c.unitDay=ahead.unitDay;
+  const bank=uniId(a.bank,b.bank),bin=uniId(a.bin,b.bin),nb=idSet(nw.bin),nk=idSet(nw.bank);
+  c.bank=bank.filter(x=>!nb.has(x.id));c.bin=bin.filter(x=>!nk.has(x.id));   // the device used last decides bank or bin
+  c.tests=uniJ(a.tests,b.tests);
+  if(a.map&&b.map){c.map={...ahead.map};c.map.tests=uniJ(a.map.tests,b.map.tests)}
+  c.session=nw.session;c.pre=a.pre;c.saved=a.saved;
+  c.touched=Math.max(cTime(a),cTime(b));
+  return c;
+}
+async function mergeSnap(x){
+  const d=x.data||{},rc=d.courses||{},lc=S.courses||{},out={};
+  for(const n of new Set([...Object.keys(lc),...Object.keys(rc)]))out[n]=mergeCourse(lc[n],rc[n]);
+  S.courses=out;
+  S.gone=mergeGone(S.gone,d.gone);applyGone();
+  const li=((S.cp||{}).items)||[],ri=((d.cp||{}).items)||[],ln=later((S.cp||{}).lastNew,(d.cp||{}).lastNew),seen=new Map();
+  for(const it of [...li,...ri]){const k=(it&&it.i!==undefined)?it.i:it;const had=seen.get(k);if(!had||(it&&it.gold&&!had.gold))seen.set(k,it)}
+  S.cp={...(d.cp||{}),...(S.cp||{}),items:[...seen.values()],lastNew:ln};
+  S.cpTr={...(d.cpTr||{}),...(S.cpTr||{})};
+  S.bbNotes={...(d.bbNotes||{}),...(S.bbNotes||{})};
+  if(S.current&&!S.courses[S.current])S.current=Object.keys(S.courses)[0]||null;
+  const langs=new Set(Object.values(S.courses).map(c=>c&&c.lang).filter(Boolean)),have=new Set(await idbKeys("lesson|"));
+  for(const [k,v] of Object.entries(x.lessons||{})){if(!langs.has(k.split("|")[1])||have.has(k))continue;await idbPut(k,v)}
   save0();
 }
 const fmtWhen=t=>{if(!t)return "never";const d=new Date(t);return (d.toDateString()===new Date().toDateString()?"today":d.toLocaleDateString([], {day:"numeric",month:"short"}))+", "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})};
-// both this device and Drive changed since they last matched: the learner picks
-function askConflict(remote){
-  return new Promise(res=>{
-    const here=lessonsDone(S),there=lessonsDone(remote.data);
-    sheet("Which progress do you want?",`<p style="margin:0 0 12px">This device and your Google Drive both have progress. Pick the one to keep: the other is replaced.</p>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="bt y" id="cf-drive" style="text-align:left">GOOGLE DRIVE<br><span class="small" style="font-family:inherit;text-transform:none">${there} lessons · saved ${esc(fmtWhen(remote.updated))} from ${esc(remote.device||"another device")}</span></button>
-        <button class="bt" id="cf-here" style="text-align:left">THIS DEVICE<br><span class="small" style="font-family:inherit;text-transform:none">${here} lessons · last change ${esc(fmtWhen(S.updated))}</span></button>
-      </div><p class="small mute" style="margin:12px 0 0">Not sure? Pick the one with more lessons.</p>`,()=>res("later"));
-    $("#cf-drive").onclick=()=>{$(".sheet").remove();res("drive")};
-    $("#cf-here").onclick=()=>{$(".sheet").remove();res("here")};
-  });
-}
-// one sync: pull if only Drive changed, push if only this device changed, ask if both did
+// one sync: Drive and this device are merged into one shared store, then written back
 async function syncNow(o={}){
   if(!GOOGLE_CLIENT_ID||!S.acct)return "off";
   if(SYNC.busy)return SYNC.busy;
@@ -1830,20 +1868,19 @@ async function syncNow(o={}){
     try{
       if(!tokOk()){if(!o.tap){SYNC.need=true;return "need"}await gToken("")}
       SYNC.err="";syncBadge("busy");
-      const f=await driveFind(),last=S.acct.lastSync||0,rUp=f?Number((f.appProperties||{}).updated||0):0;
-      const localChanged=(S.updated||0)>last,remoteChanged=!!f&&rUp>last,localEmpty=!Object.keys(S.courses||{}).length&&!localChanged; // emptied on purpose (a delete) counts as a change, so it is sent to Drive, not overwritten
+      const f=await driveFind();
       let out="same";
-      const pull=async x=>{await applySnap(x);S.acct.lastSync=x.updated;out="pulled"};
-      const push=async()=>{const snap=await snapshot();await driveWrite(f&&f.id,snap);S.acct.lastSync=snap.updated;out="pushed"};
-      if(!f)await push();
-      else if(localEmpty)await pull(await driveRead(f.id));
-      else if(remoteChanged&&localChanged&&rUp!==(S.updated||0)){
-        const x=await driveRead(f.id),pick=o.choice||(o.tap?await askConflict(x):"later");if(pick==="later")SYNC.conflict=true;
-        if(pick==="later"){SYNC.need=true;return "later"}
-        SYNC.conflict=false;if(pick==="drive")await pull(x);else await push();
+      const push=async()=>{const snap=await snapshot();await driveWrite(f&&f.id,snap);S.acct.lastSync=snap.updated};
+      if(!f){await push();out="pushed"}
+      else{
+        const x=await driveRead(f.id),before=dataFP(),theirs=dataFP(x.data||{});
+        await mergeSnap(x);
+        const after=dataFP(),got=after!==before;
+        if(got)S.updated=Date.now();
+        if(after!==theirs){await push();out=got?"merged":"pushed"}
+        else{S.acct.lastSync=x.updated;out=got?"pulled":"same"}
+        _fp=progFP();
       }
-      else if(remoteChanged)await pull(await driveRead(f.id));
-      else if(localChanged)await push();
       S.acct.at=Date.now();SYNC.checked=true;SYNC.need=false;save0();
       if(out==="pulled"&&o.after!=="stay")setTimeout(()=>{stopAll();home();toast("Your latest progress is here from Google Drive.")},0);
       return out;
@@ -1877,7 +1914,6 @@ function syncBadge(state){
   const waiting=(S.updated||0)>(S.acct.lastSync||0);
   if(state==="busy"){el.hidden=false;el.innerHTML=`<span>Syncing with Google Drive…</span>`;return}
   if(SYNC.err){el.hidden=false;el.innerHTML=`<span>Drive: ${esc(SYNC.err)}</span><button class="bt y" id="sb-go">SYNC</button>`}
-  else if(SYNC.conflict){el.hidden=false;el.innerHTML=`<span>Your progress changed on another device too</span><button class="bt y" id="sb-go">CHOOSE</button>`}
   else if(!SYNC.checked||(SYNC.need&&waiting)){el.hidden=false;el.innerHTML=`<span>${SYNC.checked?"Progress not saved to Google Drive yet":"Get your latest progress from Google Drive"}</span><button class="bt y" id="sb-go">SYNC</button>`}
   else{el.hidden=true;return}
   $("#sb-go").onclick=async()=>{try{await syncNow({tap:true})}catch(e){}};
@@ -2046,8 +2082,8 @@ function newCourse(){
     if(!name){$("#nc-err").textContent="Type a language name first.";return}
     if(S.courses[name]){$("#nc-err").textContent="You already have this course.";return}
     const c={lang:name,code,explain:$("#nc-exp").value.trim()||"English",unit:0,unitDay:1,bank:[],bin:[],streak:0,lastDone:null,sessions:0,minutesSpoken:0,session:null,tests:[]};
-    c.started=today();
-    S.courses[name]=c;S.current=name;save();smartStart(c);
+    c.started=today();c.made=c.touched=Date.now();
+    S.courses[name]=c;if(S.gone)delete S.gone[name];S.current=name;save();smartStart(c);
   };
 }
 
@@ -2194,7 +2230,13 @@ function settings(first,setSec){
       $("#s-confirm").innerHTML=`<span style="color:#1b7a2e">${esc(n)} is back at day 1. Your phrases are still in the phrase bank.</span>`;
     });
     $$("[data-del]").forEach(b=>b.onclick=()=>{
-      if(b.dataset.armed){delete S.courses[b.dataset.del];if(S.current===b.dataset.del)S.current=null;save();settings();return}
+      if(b.dataset.armed){
+        const n=b.dataset.del,c=S.courses[n],lg=(c&&c.lang)||n;
+        delete S.courses[n];S.gone=S.gone||{};S.gone[n]=Date.now();   // the delete is remembered, so Drive can't put it back
+        if(S.current===n)S.current=null;save();
+        idbKeys("lesson|"+lg+"|").then(ks=>ks.forEach(idbDel));
+        if(typeof syncNow==="function"&&S.acct)syncNow({tap:true,after:"stay"}).catch(()=>{});
+        settings();return}
       b.dataset.armed=1;b.textContent=`SURE? CLICK AGAIN TO DELETE ${b.dataset.del.toUpperCase()}`;
     });
   }
