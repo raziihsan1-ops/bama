@@ -895,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 13:07";
+const BAMA_VERSION="19 Dec 2026 · 13:16";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2091,14 +2091,37 @@ function syncBadge(state){
 
 /* ---------- shell ---------- */
 const NAV=[["home","Home"],["bank","Phrases"],["test","Test yourself"],["settings","Settings"]];
+/* the phone's back button steps back through Bama instead of closing it */
+const BACKNAV={stack:[],lock:false};
+const BACK_GO={home:()=>home(),profile:()=>profile(),bank:()=>bankView(),test:()=>testSetup(),
+  settings:()=>settings(),setup:()=>settings(true),collection:()=>collection(),talk:()=>freeTalk(),
+  map:()=>mapView(course()),videos:()=>videosPage(),new:()=>newCourse(),gate:()=>gateIn(),lesson:()=>home()};
+function navPush(name){
+  if(BACKNAV.lock||!name)return;
+  const top=BACKNAV.stack[BACKNAV.stack.length-1];
+  if(top===name)return;                                   // the same screen redrawn is not a step back
+  if(!BACKNAV.stack.length){BACKNAV.stack.push(name);try{history.replaceState({bama:1,name},"")}catch(e){}return}
+  BACKNAV.stack.push(name);
+  try{history.pushState({bama:BACKNAV.stack.length,name},"")}catch(e){}
+}
+addEventListener("popstate",()=>{
+  const ov=document.querySelector(".sheet")||document.querySelector(".menu")||document.querySelector(".pop");
+  if(ov){ov.remove();try{history.pushState({bama:BACKNAV.stack.length,name:BACKNAV.stack[BACKNAV.stack.length-1]},"")}catch(e){}return}
+  BACKNAV.stack.pop();
+  const to=BACKNAV.stack[BACKNAV.stack.length-1];
+  if(!to)return;                                          // nothing behind home: let the phone close the app
+  BACKNAV.lock=true;
+  try{(BACK_GO[to]||BACK_GO.home)()}catch(e){try{home()}catch(x){}}finally{BACKNAV.lock=false}
+});
 function shell(active){
+  navPush(active||"home");
   {const c=course();if(c&&c.session&&c.session.replay)endReplay(c)}
   document.body.dataset.mode="page";document.body.dataset.page=active||"";delete document.body.dataset.setsec;document.body.classList.remove("bin-on");if(active!=="bank"){document.getElementById("pkbar")?.remove();document.body.classList.remove("picking");if(typeof bankView==="function"&&bankView.pk){bankView.pk.kind=null;bankView.pk.ids.clear()}}
   $$(".nav .bt").forEach(b=>{if(b.dataset.go===active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const c=course();$("#iss").textContent=c?`ISSUE #${(c.sessions||0)+1}`:"ISSUE #1";
   window.scrollTo(0,0);
 }
-function focusMode(){document.body.dataset.mode="focus";window.scrollTo(0,0)}
+function focusMode(){navPush("lesson");document.body.dataset.mode="focus";window.scrollTo(0,0)}
 const GO={home:()=>home(),profile:()=>profile(),bank:()=>bankView(),test:()=>testSetup(),settings:()=>settings(),talk:()=>freeTalk(),collection:()=>collection(),map:()=>mapView(course()),videos:()=>videosPage(),install:()=>installApp(),mkmap:()=>smartStart(course())};
 // hold a language in the menu to remove it everywhere
 function dropLang(n){
@@ -2349,11 +2372,11 @@ function keySteps(){return `<section class="pn pad" style="margin-top:22px;backg
 // paste, check the shape, then check it against Google, all without another button
 function wireKeySteps(onGood){
   const box=$("#s-key"),say=$("#s-say")||$("#k-say");if(!box||!say)return;
-  const shape=k=>/^AIza[\w-]{30,}$/.test(k);
+  const shape=k=>/^[A-Za-z0-9_.\-]{20,}$/.test(k);   // Google changes its key format; only the obvious junk is caught here
   const tell=(t,cls)=>{say.innerHTML=cls?`<span class="${cls}">${esc(t)}</span>`:esc(t)};
   const check=async k=>{
     if(!k)return tell("Nothing copied yet. Press Create API key over there first, then come back.","err");
-    if(!shape(k))return tell("That does not look like a Gemini key - they start with AIza and have no spaces.","err");
+    if(!shape(k))return tell("That does not look like a key. It should be one long line with no spaces.","err");
     tell("Checking it with Google\u2026");
     S.settings.apiKey=k;save();
     try{await listModels();tell("Key works. You are in.","ok");onGood&&onGood(k)}
@@ -2366,8 +2389,12 @@ function wireKeySteps(onGood){
     const k=cleanKey(t);box.value=k;check(k);
   };
   $("#k-type").onclick=()=>{box.closest("section").scrollIntoView({behavior:"smooth",block:"center"});box.type="text";box.focus()};
-  box.addEventListener("input",()=>{const k=cleanKey(box.value);if(shape(k))check(k);else if(k)tell("Keep going\u2026")});
-  box.addEventListener("blur",()=>{const k=cleanKey(box.value);if(k&&!shape(k))tell("That does not look like a Gemini key - they start with AIza and have no spaces.","err")});
+  let typing=null;
+  box.addEventListener("input",()=>{clearTimeout(typing);const k=cleanKey(box.value);
+    if(!shape(k)){if(k)tell("Keep going\u2026");return}
+    tell("Keep going\u2026");typing=setTimeout(()=>check(cleanKey(box.value)),700);   // wait until they stop typing
+  });
+  box.addEventListener("blur",()=>{const k=cleanKey(box.value);if(k&&!shape(k))tell("That does not look like a key. It should be one long line with no spaces.","err")});
 }
 function settings(first,setSec){
   if(first&&needsGate())return gateIn();
