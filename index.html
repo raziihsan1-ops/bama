@@ -895,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 13:16";
+const BAMA_VERSION="19 Dec 2026 · 13:28";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2157,7 +2157,7 @@ function openMenu(){
     <button class="mi mc-4" data-m="profile"><span>Your profile</span><span class="d">${S.me&&S.me.name?esc(S.me.name):"set it up"}</span></button>
     <button class="mi mc-5" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
     <h2 class="m-h">App</h2>
-    ${window.__install?`<button class="mi mc-6" data-m="install"><span>Install the app</span><span class="d">on this device</span></button>`:""}
+    ${instWhere()==="done"?"":`<button class="mi mc-6" data-m="install"><span>${window.__install?"Install the app":"Add to home screen"}</span><span class="d">${window.__install?"on this device":"how to do it here"}</span></button>`}
     <button class="mi mc-7" data-m="settings"><span>Settings</span><span class="d">key, voices, wipe</span></button>
   </nav>
   <div style="padding:0 16px"><h2 class="m-h" style="padding:0">Your languages</h2>
@@ -4377,9 +4377,44 @@ function instWatch(){clearInterval(INST.iv);INST.t0=Date.now();
   tick();INST.iv=setInterval(tick,1000)}
 window.addEventListener("appinstalled",()=>{window.__install=null;clearInterval(INST.iv);
   instMsg(`<b class="cap">BAMA IS INSTALLED!</b><span>Open it from your home screen.</span>`,"ok");setTimeout(()=>instMsg(""),6000)});
-function installApp(){const e=window.__install;
-  if(!e){if(matchMedia("(display-mode: standalone)").matches)return toast("You're already in the Bama app");return toast("Use your browser menu: Install app / Add to Home Screen")}
-  e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==="accepted")instWatch()}).finally(()=>{window.__install=null})}
+// what this device can do: a real prompt, or the steps to do it by hand
+function instWhere(){
+  const u=navigator.userAgent,mac=/Macintosh/.test(u),ios=/iPad|iPhone|iPod/.test(u)||(mac&&navigator.maxTouchPoints>1),
+        safari=/Safari/.test(u)&&!/Chrome|Chromium|Edg|EdgiOS|CriOS|FxiOS|OPR|OPiOS|Brave/.test(u);
+  if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return "done";
+  if(window.__install)return "prompt";
+  if(ios)return safari?"ios":"ios-other";
+  if(mac)return safari?"mac":"desktop";
+  return "desktop";
+}
+function installApp(){
+  const w=instWhere();
+  if(w==="done")return toast("You're already in the Bama app");
+  if(w==="prompt"){const e=window.__install;e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==="accepted")instWatch()}).finally(()=>{window.__install=null});return}
+  const steps={
+    ios:`<p>Safari can put Bama on your Home Screen as a proper app.</p>
+      <ol style="padding-left:20px;line-height:1.8;font-size:17px">
+        <li>Tap the <b>Share</b> button at the bottom (the square with an arrow going up)</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b></li>
+        <li>Tap <b>Add</b></li></ol>
+      <p class="small mute">It then opens full screen with its own icon, no address bar.</p>`,
+    "ios-other":`<p>Only <b>Safari</b> can add an app to the Home Screen on iPhone and iPad.</p>
+      <ol style="padding-left:20px;line-height:1.8;font-size:17px">
+        <li>Open this same page in Safari</li>
+        <li>Tap <b>Share</b>, then <b>Add to Home Screen</b></li></ol>`,
+    mac:`<p>Safari can keep Bama in your Dock as its own app.</p>
+      <ol style="padding-left:20px;line-height:1.8;font-size:17px">
+        <li>In the menu bar choose <b>File</b></li>
+        <li>Click <b>Add to Dock…</b></li>
+        <li>Name it Bama and click <b>Add</b></li></ol>
+      <p class="small mute">On an older Safari it is under the Share button instead.</p>`,
+    desktop:`<p>Open Bama in <b>Chrome</b>, <b>Edge</b> or <b>Safari</b> and the option appears:</p>
+      <ol style="padding-left:20px;line-height:1.8;font-size:17px">
+        <li>Chrome or Edge: the install icon in the address bar, or menu &rarr; <b>Install Bama</b></li>
+        <li>Safari on Mac: <b>File</b> &rarr; <b>Add to Dock…</b></li></ol>`
+  };
+  sheet("Put Bama on your home screen",steps[w]||steps.desktop);
+}
 home();
 try{paintAvatar()}catch(e){}
 setTimeout(()=>{try{syncAuto()}catch(e){}},900);   // sync as soon as the app opens
