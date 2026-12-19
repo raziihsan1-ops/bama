@@ -895,7 +895,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 12:49";
+const BAMA_VERSION="19 Dec 2026 · 13:07";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2318,6 +2318,57 @@ function acctBox(first){
     catch(e){acctBox(first);$("#ac-err").textContent=e.message}};
   $("#ac-out").onclick=()=>{signOut();acctBox(first)};
 }
+// the first-run key screen: three taps, with the button they are looking for drawn out
+function keySteps(){return `<section class="pn pad" style="margin-top:22px;background:#ffd400">
+  <span class="tag">STEP 1 OF 3</span>
+  <h2 style="font-size:clamp(28px,4vw,40px);line-height:1.05;margin:6px 0 4px">GET YOUR FREE KEY</h2>
+  <p style="font-size:18px;margin:0 0 14px">Bama runs on Google&rsquo;s Gemini. The key is free, it takes about a minute, and it stays yours.</p>
+  <a class="bt r" id="k-open" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:22px">OPEN GOOGLE AI STUDIO &rarr;</a>
+  </section>
+
+  <section class="pn pad" style="margin-top:14px">
+  <span class="tag">STEP 2 OF 3</span>
+  <h2 style="font-size:26px;margin:6px 0 8px">Press this button over there</h2>
+  <div style="border:3px solid #111;background:#f3f3f3;padding:18px;display:flex;justify-content:center">
+    <span style="display:inline-flex;align-items:center;gap:8px;background:#1a73e8;color:#fff;border-radius:999px;padding:10px 20px;font:600 16px/1 system-ui,sans-serif">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create API key</span>
+  </div>
+  <p class="small mute" style="margin-top:8px">Sign in with the same Google account if it asks. Pick any project it offers. Then copy the long line of letters it gives you.</p>
+  </section>
+
+  <section class="pn pad" style="margin-top:14px">
+  <span class="tag">STEP 3 OF 3</span>
+  <h2 style="font-size:26px;margin:6px 0 8px">Come back and paste it</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="bt y" id="k-paste" style="font-size:20px">PASTE MY KEY</button>
+    <button class="bt" id="k-type" style="font-size:16px">type it instead</button>
+  </div>
+  <p class="small" id="k-say" role="status" style="margin:10px 0 0;min-height:22px"></p>
+  </section>`}
+
+// paste, check the shape, then check it against Google, all without another button
+function wireKeySteps(onGood){
+  const box=$("#s-key"),say=$("#s-say")||$("#k-say");if(!box||!say)return;
+  const shape=k=>/^AIza[\w-]{30,}$/.test(k);
+  const tell=(t,cls)=>{say.innerHTML=cls?`<span class="${cls}">${esc(t)}</span>`:esc(t)};
+  const check=async k=>{
+    if(!k)return tell("Nothing copied yet. Press Create API key over there first, then come back.","err");
+    if(!shape(k))return tell("That does not look like a Gemini key - they start with AIza and have no spaces.","err");
+    tell("Checking it with Google\u2026");
+    S.settings.apiKey=k;save();
+    try{await listModels();tell("Key works. You are in.","ok");onGood&&onGood(k)}
+    catch(e){tell(isNetErr(e)?"Could not reach Google. Check your connection and press paste again.":"Google refused that key: "+e.message,"err")}
+  };
+  $("#k-paste").onclick=async()=>{
+    let t="";
+    try{t=await navigator.clipboard.readText()}
+    catch(e){box.closest("section").scrollIntoView({behavior:"smooth",block:"center"});box.type="text";box.focus();return tell("Your phone did not let Bama read the clipboard. Paste it in the box below instead.")}
+    const k=cleanKey(t);box.value=k;check(k);
+  };
+  $("#k-type").onclick=()=>{box.closest("section").scrollIntoView({behavior:"smooth",block:"center"});box.type="text";box.focus()};
+  box.addEventListener("input",()=>{const k=cleanKey(box.value);if(shape(k))check(k);else if(k)tell("Keep going\u2026")});
+  box.addEventListener("blur",()=>{const k=cleanKey(box.value);if(k&&!shape(k))tell("That does not look like a Gemini key - they start with AIza and have no spaces.","err")});
+}
 function settings(first,setSec){
   if(first&&needsGate())return gateIn();
   stopAll();shell(first?"setup":"settings");
@@ -2329,12 +2380,12 @@ function settings(first,setSec){
   ${first?`<p style="font-size:19px">One last thing: your tutor runs on Google\u2019s Gemini. Get a free key and paste it below.</p>`:""}</section>
   ${first?"":`<nav class="set-list ph-only" aria-label="Settings sections">${secs.filter(x=>x[0]!=="about"||c).map(x=>`<button class="set-li" data-setgo="${x[0]}"><b class="cap">${x[1]}</b><span>${x[2]}</span><i aria-hidden="true">›</i></button>`).join("")}</nav>`}
   ${GOOGLE_CLIENT_ID?`<section class="pn pad set-sec" data-sec="account" style="margin-top:22px">${first?"":back}<h2 style="font-size:26px">${first?"Signed in":"Google account"}</h2><div id="acct"></div></section>`:""}
-  ${first?`<section class="pn pad" style="margin-top:22px"><h2 style="font-size:26px">Get your free key in 1 minute</h2><ol style="margin:8px 0 0;padding-left:22px;line-height:1.7"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Sign in with Google and click <b>Create API key</b></li><li>Copy it and paste it here</li></ol></section>`:""}
-  <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">Your tutor</h2>
+  ${first?keySteps():""}
+  <section class="pn pad set-sec" data-sec="tutor" style="margin-top:22px">${back}<h2 style="font-size:26px">${first?"Your key goes here":"Your tutor"}</h2>
     <label class="l" for="s-key">Gemini API key</label><input id="s-key" type="password" value="${esc(st.apiKey)}" autocomplete="off">
-    <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:6px${first?";display:none":""}"><button type="button" class="lnk" id="s-last4" aria-expanded="false">Show last 4</button><span class="small" id="s-l4v" role="status"></span></div>
     <p class="small mute" style="margin-top:6px">${S.acct?"Travels to your other devices.":"Sign in with Google and it follows you."}</p>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="bt y" id="s-load">SAVE KEY AND LOAD MODELS</button><span id="s-msg" class="small" role="status"></span></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="${first?'lnk':'bt y'}" id="s-load">${first?"check my key again":"SAVE KEY AND LOAD MODELS"}</button><span id="s-msg" class="small" role="status"></span></div>
     <${first?'details class="adv"':'div'}>${first?'<summary class="cap">ADVANCED (OPTIONAL): MODELS</summary>':""}
     <label class="l" for="s-text">Lesson model (writes your lessons)</label><select id="s-text"><option>${esc(st.textModel||TEXT_MODEL)}</option></select>
     <label class="l" for="s-live">Voice tutor model (live speaking)</label><select id="s-live"><option>${esc(st.liveModel||LIVE_MODEL)}</option></select>
@@ -2423,6 +2474,7 @@ function settings(first,setSec){
     if(!st.liveModel){$("#s-msg").innerHTML='<span class="err">Click "Save key and load models" first.</span>';return}
     save();home();
   };
+  if(first&&$("#k-paste"))wireKeySteps(()=>{if($("#s-load"))$("#s-load").click()});
   if(st.apiKey&&!first)$("#s-load").click();
   if(!first){
     $("#s-snd").onclick=()=>soundCheck($("#s-sndout"));
