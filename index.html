@@ -891,9 +891,17 @@ body.bw .instbar-x{background:#fff}
   .instbar-t span{display:none}
   .instbar .bt{min-height:40px;font-size:17px;padding:4px 14px;width:auto}
   .instbar-x{position:static;width:32px;height:32px}
-  body[data-page=home]:has(.instbar) .home-grid>.cover{height:calc(100dvh - 124px - 74px - env(safe-area-inset-bottom,0px))}
 }
-@media (max-width:760px){body[data-page=home]:has(.instbar) .home-grid>.cover{height:auto;min-height:calc(100dvh - 150px - 74px)}}
+/* download button: top corner of the phone home screen, gone once installed */
+.dl-b{display:none}
+@media (max-width:900px){
+  body[data-page=home] .dl-b:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin-left:auto;background:#ffd400;color:#111;
+    border:3px solid #111;box-shadow:3px 3px 0 #111;padding:5px 11px 5px 9px;font-family:Bangers,Impact,sans-serif;font-size:18px;
+    letter-spacing:.04em;line-height:1;cursor:pointer;flex:none}
+  body[data-page=home] .dl-b svg{width:18px;height:18px;flex:none}
+  body[data-page=home] .dl-b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+  body.bw[data-page=home] .dl-b{background:#fff}
+}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -904,6 +912,7 @@ body[data-mode=focus] .top{display:none}
   <nav class="nav" aria-label="Main">
     <button class="bt" data-go="home">HOME</button><button class="bt" data-go="bank">PHRASES</button><button class="bt" data-go="test">TEST YOURSELF</button><button class="bt" data-go="settings">SETTINGS</button>
   </nav>
+  <button class="dl-b" id="dl-b" hidden aria-label="Download Bama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 9.5l5 5 5-5M4 16v4h16v-4" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DOWNLOAD</span></button>
   <button class="pf-b" id="pf-b" aria-label="Your profile"></button>
   <button class="bt menu-b" id="menu-b" aria-haspopup="dialog">MENU</button>
 </header>
@@ -918,7 +927,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="20 Dec 2026 · 07:04";
+const BAMA_VERSION="20 Dec 2026 · 07:13";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2248,11 +2257,6 @@ function home(){
   const iss=[0,1,2].map(k=>c.unit+k).filter(u=>u<units).map((u,k)=>{const tp=topicOf(c,u);
     return `<button class="iss-c" ${k?"disabled":""} data-iss="${k}" style="${k===0?"background:#ffd400":""}${k===2?";border-style:dashed;box-shadow:none":""}"><span class="cap">UNIT ${u+1}${k===0?" · NOW":""}</span><span class="nm">${esc(tp.name)}</span><span class="small">${k===0?`day ${c.unitDay} of ${DAYS_PER_UNIT}`:k===1?"next":"locked"}</span></button>`}).join("");
   app.innerHTML=`<div class="wrap"><div id="syncbar" class="syncbar" role="status" hidden></div>
-  ${instWhere()==="done"||st_hideInstall()?"":`<section class="instbar">
-    <div class="instbar-t"><b class="cap">${window.__install?"INSTALL BAMA ON THIS DEVICE":"PUT BAMA ON YOUR HOME SCREEN"}</b>
-      <span>Its own icon, full screen, no address bar.</span></div>
-    <button class="bt" id="hb-inst">${window.__install?"INSTALL":"HOW"}</button>
-    <button class="instbar-x" id="hb-nox" aria-label="Hide this">${ICN.x(16,"#111")}</button></section>`}
   <div class="home-grid">
     <section class="pn cover dots" aria-label="Today's issue">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -2297,8 +2301,7 @@ function home(){
   syncBadge();
   $("#start").onclick=()=>{if(needsSetup)return smartStart(c);if(c.session&&(c.session.step>=6||c.session.started!==today()))c.session=null;save();session()};
   $$(".js-start").forEach(b=>b.onclick=()=>$("#start").click());
-  if($("#hb-inst"))$("#hb-inst").onclick=installApp;
-  if($("#hb-nox"))$("#hb-nox").onclick=()=>{S.settings.noInstBar=true;save();home()};
+  {const d=$("#dl-b");if(d){d.hidden=instWhere()==="done";d.onclick=installApp}}
   $("#bw-t").onclick=()=>{S.settings.bw=!S.settings.bw;save();applyBW();home()};$$(".js-talk").forEach(b=>b.onclick=freeTalk);$$(".js-mkmap").forEach(b=>b.onclick=()=>smartStart(c));
   $("#free").onclick=freeTalk;$("#h-vids")&&($("#h-vids").onclick=videosPage);$("#add").onclick=newCourse;
   $$("[data-sw]").forEach(b=>b.onclick=()=>{S.current=b.dataset.sw;save();home()});
@@ -4481,7 +4484,7 @@ function instWatch(){clearInterval(INST.iv);INST.t0=Date.now();
     const x=document.getElementById("inst-x");if(x)x.onclick=()=>{clearInterval(INST.iv);instMsg("")};
     if(s>240){clearInterval(INST.iv)}};
   tick();INST.iv=setInterval(tick,1000)}
-window.addEventListener("appinstalled",()=>{window.__install=null;clearInterval(INST.iv);
+window.addEventListener("appinstalled",()=>{window.__install=null;{const d=document.getElementById("dl-b");if(d)d.hidden=true}clearInterval(INST.iv);
   instMsg(`<b class="cap">BAMA IS INSTALLED!</b><span>Open it from your home screen.</span>`,"ok");setTimeout(()=>instMsg(""),6000)});
 // what this device can do: a real prompt, or the steps to do it by hand
 function instWhere(){
