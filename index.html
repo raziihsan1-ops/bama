@@ -383,7 +383,7 @@ body[data-vw] #hn,body[data-vw] #hs,body[data-vw] #all,body[data-vw] .ln.now{cur
 @media (max-width:900px){
   /* home: exactly one screen, nothing below it (the rest is in MENU) */
   body[data-page=home]{height:100dvh;overflow:hidden;overscroll-behavior:none}
-  body[data-page=home] .wrap>:not(.home-grid):not(.syncbar),body[data-page=home] .home-grid>:not(.cover){display:none!important}
+  body[data-page=home] .wrap>:not(.home-grid):not(.syncbar):not(.instbar),body[data-page=home] .home-grid>:not(.cover){display:none!important}
   body[data-page=home] .wrap{padding-bottom:0}
   .home-grid>.cover{height:calc(100dvh - 60px);min-height:0}
   /* lessons: the screen stays put, BACK / NEXT never move, only the middle scrolls */
@@ -885,7 +885,15 @@ body.bw .mi[class*="mc-"]{border-left-color:#111}
 .instbar-x:hover{background:#fff}
 body.bw .instbar{background:#111;color:#fff}
 body.bw .instbar-x{background:#fff}
-@media (max-width:640px){.instbar{flex-wrap:wrap;gap:10px}.instbar .bt{width:100%}.instbar-x{position:absolute;top:8px;right:8px}}
+@media (max-width:900px){
+  .instbar{margin:8px 0 8px;padding:6px 6px 6px 12px;gap:8px;border-width:3px;box-shadow:3px 3px 0 #111;flex-wrap:nowrap}
+  .instbar-t b{font-size:18px}
+  .instbar-t span{display:none}
+  .instbar .bt{min-height:40px;font-size:17px;padding:4px 14px;width:auto}
+  .instbar-x{position:static;width:32px;height:32px}
+  body[data-page=home]:has(.instbar) .home-grid>.cover{height:calc(100dvh - 124px - 74px - env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:760px){body[data-page=home]:has(.instbar) .home-grid>.cover{height:auto;min-height:calc(100dvh - 150px - 74px)}}
 
 body[data-mode=focus] .top{display:none}
 </style>
@@ -910,7 +918,7 @@ body[data-mode=focus] .top{display:none}
 
 <script>
 {
-const BAMA_VERSION="19 Dec 2026 · 21:42";
+const BAMA_VERSION="20 Dec 2026 · 07:04";
 const TEXT_MODEL="gemini-3.1-flash-lite";   // writes the lessons
 const LIVE_MODEL="gemini-4-live";            // the voice tutor, and every phrase you hear
 /* ---------- languages ---------- */
@@ -2188,7 +2196,6 @@ function openMenu(){
     <button class="mi mc-4" data-m="profile"><span>Your profile</span><span class="d">${S.me&&S.me.name?esc(S.me.name):"set it up"}</span></button>
     <button class="mi mc-5" data-m="collection"><span>Catchphrases</span><span class="d">${S.cp.items.filter(x=>!x.reprint).length} of ${CATCH_TOTAL}</span></button>
     <h2 class="m-h">App</h2>
-    ${instWhere()==="done"?"":`<button class="mi mc-6" data-m="install"><span>${window.__install?"Install the app":"Add to home screen"}</span><span class="d">${window.__install?"on this device":"how to do it here"}</span></button>`}
     <button class="mi mc-7" data-m="settings"><span>Settings</span><span class="d">key, voices, wipe</span></button>
   </nav>
   <div style="padding:0 16px"><h2 class="m-h" style="padding:0">Your languages</h2>
